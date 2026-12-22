@@ -275,6 +275,7 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
   .demoRows td {font-size:10px}
 }
 @media(prefers-reduced-motion:reduce) {
+  .primary:active,.demoLink:active,.sampleHeading button:active {transform:none}
   :root {scroll-behavior:auto}
   h1 span:after {animation:none}
 }

@@ -1,3 +1,4 @@
+import { typeIn } from './motion'
 import { Pause, Play, ShieldCheck, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Request, Task } from './protocol'
@@ -54,7 +55,7 @@ export function RulesPanel({ rules, save }: { rules: string; save: (text: string
         <ShieldCheck />
         Suppression list &amp; blocked domains <small>{rules ? 'Active' : 'Optional'}</small>
       </summary>
-      <p>
+      <p ref={typeIn}>
         Paste addresses and exact domain names, or load a single-column TXT or CSV. Matches are flagged for
         review and stay in the export until you remove them.
       </p>

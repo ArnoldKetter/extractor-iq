@@ -1,3 +1,4 @@
+import { typeIn } from './motion'
 import { useEffect, useRef, useState } from 'react'
 import { saveAs } from 'file-saver'
 import {
@@ -255,8 +256,8 @@ export default function App() {
       </header>
       <main>
         <div className={'row intro' + (!results && !inputs.length ? ' startScreen' : '')}>
-          <div>
-            <h1>
+          <div key={results ? 'results' : opened ? 'opening' : 'import'}>
+            <h1 ref={typeIn}>
               {results ? (
                 (summary?.project ?? 'List results')
               ) : opened ? (
@@ -267,7 +268,7 @@ export default function App() {
                 </>
               )}
             </h1>
-            <p>
+            <p ref={typeIn}>
               {results
                 ? 'Review flags before exporting. Scores don’t confirm mailbox availability.'
                 : opened
@@ -308,7 +309,7 @@ export default function App() {
         )}
         {notice && (
           <div className="alert" role="status">
-            {notice}
+            <span key={notice} ref={typeIn}>{notice}</span>
           </div>
         )}
         {!results && !!page && (page.removed > 0 || page.checked > 0) && (
@@ -398,7 +399,7 @@ export default function App() {
               <section className="panel queue">
                 <div className="titleBar">
                   <h2>
-                    <FileSpreadsheet /> Imported files <small>{inputs.length}</small>
+                    <FileSpreadsheet /> <span ref={typeIn}>Imported files</span> <small>{inputs.length}</small>
                   </h2>
                   <span role="status">
                     {busy ? (
@@ -409,7 +410,7 @@ export default function App() {
                     ) : summary ? (
                       <>
                         <Check />
-                        Complete
+                        <span ref={typeIn}>Complete</span>
                       </>
                     ) : (
                       'Check your files'
@@ -536,8 +537,8 @@ export default function App() {
             paste.current?.close()
           }}
         >
-          <h2 id="paste-title">Paste email addresses</h2>
-          <p>Separate addresses with spaces, commas or new lines.</p>
+          <h2 ref={typeIn} id="paste-title">Paste email addresses</h2>
+          <p ref={typeIn}>Separate addresses with spaces, commas or new lines.</p>
           <textarea
             required
             autoFocus
@@ -554,7 +555,7 @@ export default function App() {
         </form>
       </dialog>
       <dialog ref={help} aria-labelledby="help-title">
-        <h2 id="help-title">How it works</h2>
+        <h2 ref={typeIn} id="help-title">How it works</h2>
         <p>
           Choose an email column for each CSV. Each data row counts once, including missing emails. Blank
           lines are skipped. For pasted text and TXT files, we count words containing @.

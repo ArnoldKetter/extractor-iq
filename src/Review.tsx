@@ -1,3 +1,4 @@
+import { typeIn } from './motion'
 import { useRef, useState } from 'react'
 import {
   ChevronLeft,
@@ -59,7 +60,7 @@ export function Review({
           <Globe />
         </span>
         <div>
-          <h2>Domain health</h2>
+          <h2 ref={typeIn}>Domain health</h2>
           <p>
             {number(page.checked)} of {number(summary.domains)}
             {summary.truncated ? '+' : ''} domains checked · MX, SPF and DMARC
@@ -80,7 +81,7 @@ export function Review({
         </button>
       </div>
       <dialog ref={dnsDialog} aria-labelledby="dns-title">
-        <h2 id="dns-title">Optional DNS checks</h2>
+        <h2 ref={typeIn} id="dns-title">Optional DNS checks</h2>
         <p>
           Google Public DNS will receive the domains below, including _dmarc lookups, and your network IP.
           Addresses and other columns stay here. This list includes domains from removed rows.
@@ -113,7 +114,7 @@ export function Review({
         <div className="titleBar">
           <h2>
             <ListChecks />
-            Email review
+            <span ref={typeIn}>Email review</span>
           </h2>
         </div>
         <div className="row panelHead">
@@ -263,7 +264,7 @@ export function Review({
             </table>
           </div>
         ) : (
-          <p className="empty">No addresses in this view.</p>
+          <p ref={typeIn} className="empty">No addresses in this view.</p>
         )}
         <footer className="row">
           <span>

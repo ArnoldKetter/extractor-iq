@@ -1,3 +1,4 @@
+import { typeIn } from '../motion'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -148,11 +149,11 @@ export function Landing() {
             <a className="badge" href="https://www.outboundiq.net/">
               <Terminal /> A free tool by OutBound IQ
             </a>
-            <h1>
+            <h1 ref={typeIn}>
               Turn messy email lists
               <br /> into <span>one clean CSV.</span>
             </h1>
-            <p>
+            <p ref={typeIn}>
               Combine lead lists, remove duplicates and catch invalid email formats. Keep every column from
               your original files.
             </p>
@@ -169,7 +170,7 @@ export function Landing() {
           <Sample collapsed={collapsed} setCollapsed={setCollapsed} />
         </div>
         <section className="section" id="how-it-works">
-          <h2>
+          <h2 ref={typeIn}>
             How it <span>works</span>
           </h2>
           <div className="steps">
@@ -179,15 +180,15 @@ export function Landing() {
                   <Icon />
                   <small>0{i + 1}</small>
                 </div>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3 ref={typeIn}>{title}</h3>
+                <p ref={typeIn}>{text}</p>
               </article>
             ))}
           </div>
         </section>
         <section className="tint" id="features">
           <div className="section">
-            <h2>
+            <h2 ref={typeIn}>
               More than <span>deduplication</span>
             </h2>
             <div className="features">
@@ -197,8 +198,8 @@ export function Landing() {
                     <Icon />
                   </div>
                   <div>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
+                    <h3 ref={typeIn}>{title}</h3>
+                    <p ref={typeIn}>{text}</p>
                   </div>
                 </article>
               ))}
@@ -206,7 +207,7 @@ export function Landing() {
           </div>
         </section>
         <section className="section" id="faq">
-          <h2>
+          <h2 ref={typeIn}>
             Frequently asked <span>questions</span>
           </h2>
           {questions.map(([title, text]) => (
@@ -215,12 +216,12 @@ export function Landing() {
                 {title}
                 <ChevronDown />
               </summary>
-              <p>{text}</p>
+              <p ref={typeIn}>{text}</p>
             </details>
           ))}
         </section>
         <section className="closing tint">
-          <h2>
+          <h2 ref={typeIn}>
             Ready to <span>clean your list?</span>
           </h2>
           <Start />

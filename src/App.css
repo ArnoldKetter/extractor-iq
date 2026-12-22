@@ -311,3 +311,7 @@ dialog>h2,dialog>form>h2,.history>.row:first-child { margin:calc(-1 * var(--pad)
   .rules summary,.review .actions button { font-size:12px }
   .projectItem button { padding-inline:6px; gap:4px }
 }
+@media (prefers-reduced-motion:reduce) {
+  .spin { animation:none }
+  button:enabled:active, input::file-selector-button:active { transform:none }
+}

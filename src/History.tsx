@@ -1,3 +1,4 @@
+import { typeIn } from './motion'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArchiveRestore,
@@ -135,7 +136,7 @@ export function History({
       aria-labelledby="history-title"
     >
       <div className="row">
-        <h2 id="history-title">{titles[kind]}</h2>
+        <h2 key={kind} ref={typeIn} id="history-title">{titles[kind]}</h2>
         <button className="help" disabled={!!busy} aria-label="Close" onClick={close}>
           <X />
         </button>
@@ -160,7 +161,7 @@ export function History({
           {projects?.length === 0 && (
             <div className="historyEmpty">
               <FolderClock />
-              <h2>No saved projects yet</h2>
+              <h2 ref={typeIn}>No saved projects yet</h2>
               <p>Choose Save project in Results to come back to a list later.</p>
             </div>
           )}
