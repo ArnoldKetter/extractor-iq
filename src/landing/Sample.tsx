@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import {
   ArrowDownToLine,
+  Sheet,
+  Square,
+  Plus,
+  CopyMinus,
   Check,
   Copy,
   Equal,
@@ -69,91 +73,122 @@ function download(view: number) {
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
-export function Sample() {
+export function Sample({
+  collapsed,
+  setCollapsed,
+}: {
+  collapsed: boolean
+  setCollapsed: (value: boolean) => void
+}) {
+  const [wide, setWide] = useState(false)
   const [view, setView] = useState(3)
   const [page, setPage] = useState(0)
-  const first = page * 4
-  const end = Math.min(first + 4, totals[view])
+  const pageSize = wide ? 8 : 4
+  const first = page * pageSize
+  const end = Math.min(first + pageSize, totals[view])
   const format = (n: number) => n.toLocaleString('en-US')
   return (
-    <section className="sample" id="demo" aria-label="Interactive example">
-      <div className="sampleHeading">
-        <h2>List summary</h2>
-        <span>Sample data</span>
+    <section className={wide ? 'sample wide' : 'sample'} id="demo" aria-label="Interactive example">
+      <div className="titleBar">
+        <Sheet /> <span>Extractor IQ &mdash; Sample data</span>
         <button
-          onClick={() => download(view)}
-          title={'Download the current sample view · ' + metrics[view].name}
+          aria-label={collapsed ? 'Restore sample' : 'Minimize sample'}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed(!collapsed)}
         >
-          <ArrowDownToLine /> Export sample CSV
+          {collapsed ? <Plus /> : <Minus />}
+        </button>
+        <button
+          aria-label={wide ? 'Restore sample size' : 'Maximize sample'}
+          aria-pressed={wide}
+          onClick={() => {
+            setPage(Math.floor(first / (wide ? 4 : 8)))
+            setWide(!wide)
+            setCollapsed(false)
+          }}
+        >
+          {wide ? <CopyMinus /> : <Square />}
         </button>
       </div>
-      <div className="metrics">
-        {metrics.map(({ name, icon: Icon, color }, i) => (
+      <div className="windowBody" hidden={collapsed}>
+        <div className="sampleHeading">
+          <h2>List summary</h2>
+
           <button
-            key={name}
-            aria-pressed={view === i}
-            className={color}
-            onClick={() => {
-              setView(i)
-              setPage(0)
-            }}
+            onClick={() => download(view)}
+            title={'Download the current sample view · ' + metrics[view].name}
           >
-            {!!i && <span className="math">{i === 3 ? <Equal /> : <Minus />}</span>}
-            <span className="metricIcon">
-              <Icon />
+            <ArrowDownToLine /> Export sample CSV
+          </button>
+        </div>
+        <div className="metrics">
+          {metrics.map(({ name, icon: Icon, color }, i) => (
+            <button
+              key={name}
+              aria-pressed={view === i}
+              className={color}
+              onClick={() => {
+                setView(i)
+                setPage(0)
+              }}
+            >
+              {!!i && <span className="math">{i === 3 ? <Equal /> : <Minus />}</span>}
+              <span className="metricIcon">
+                <Icon />
+              </span>
+              <span>
+                {name}
+                <strong>{format(totals[i])}</strong>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="demoRows">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email address</th>
+                <th>Company</th>
+                <th>City</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: end - first }, (_, i) => {
+                const { name, email, company, city, status } = example(i + first, view)
+                return (
+                  <tr key={first + i}>
+                    <td>{name}</td>
+                    <td>{email}</td>
+                    <td>{company}</td>
+                    <td>{city}</td>
+                    <td>
+                      <span className={'status ' + metrics[status].color}>
+                        {status === 3 && <Check />}
+                        {['', 'Invalid', 'Duplicate', 'Unique'][status]}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <div className="pager">
+            <span aria-live="polite">
+              {metrics[view].name} · {format(first + 1)}–{format(end)} of {format(totals[view])}
             </span>
-            <span>
-              {name}
-              <strong>{format(totals[i])}</strong>
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="demoRows">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email address</th>
-              <th>Company</th>
-              <th>City</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: end - first }, (_, i) => {
-              const { name, email, company, city, status } = example(i + first, view)
-              return (
-                <tr key={first + i}>
-                  <td>{name}</td>
-                  <td>{email}</td>
-                  <td>{company}</td>
-                  <td>{city}</td>
-                  <td>
-                    <span className={'status ' + metrics[status].color}>
-                      {status === 3 && <Check />}
-                      {['', 'Invalid', 'Duplicate', 'Unique'][status]}
-                    </span>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        <div className="pager">
-          <span aria-live="polite">
-            {metrics[view].name} · {format(first + 1)}–{format(end)} of {format(totals[view])}
-          </span>
-          <button disabled={!page} aria-label="Previous sample rows" onClick={() => setPage(page - 1)}>
-            <ChevronLeft />
-          </button>
-          <button
-            disabled={end === totals[view]}
-            aria-label="Next sample rows"
-            onClick={() => setPage(page + 1)}
-          >
-            <ChevronRight />
-          </button>
+            <button disabled={!page} aria-label="Previous sample rows" onClick={() => setPage(page - 1)}>
+              <ChevronLeft />
+            </button>
+            <button
+              disabled={end === totals[view]}
+              aria-label="Next sample rows"
+              onClick={() => setPage(page + 1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
         </div>
       </div>
     </section>

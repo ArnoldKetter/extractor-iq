@@ -9,13 +9,13 @@ import {
   Menu,
   X,
   ShieldCheck,
-  Sparkles,
+  Terminal,
   DatabaseBackup,
   Globe,
   LockKeyhole,
   Columns3,
 } from 'lucide-react'
-import '@fontsource-variable/montserrat'
+import '@fontsource-variable/jetbrains-mono'
 import { Illustrations } from './Illustrations'
 import { Sample } from './Sample'
 import './landing.css'
@@ -103,7 +103,10 @@ function Navigation() {
       }}
     >
       <div className="navigation">
-        <Brand />
+        <div className="wordmark">
+          <Brand />
+          <small>v2.1</small>
+        </div>
         <nav id="nav" className={active ? 'open' : ''}>
           {sections.map(([text, href]) => (
             <a key={href} href={href} onClick={() => setActive(false)}>
@@ -130,11 +133,12 @@ function Navigation() {
 function Start() {
   return (
     <a className="primary start" href="/">
-      Clean My List for Free <ArrowRight />
+      Clean my list for free <ArrowRight />
     </a>
   )
 }
 export function Landing() {
+  const [collapsed, setCollapsed] = useState(false)
   return (
     <div id="top">
       <Navigation />
@@ -143,26 +147,31 @@ export function Landing() {
           <section className="hero">
             <Illustrations />
             <a className="badge" href="https://www.outboundiq.net/">
-              <Sparkles /> A free tool by OutBound IQ
+              <Terminal /> A free tool by OutBound IQ
             </a>
             <h1>
-              Turn Messy Email Lists
-              <br /> Into <span>One Clean CSV.</span>
+              Turn messy email lists
+              <br /> into <span>one clean CSV.</span>
             </h1>
             <p>
               Combine lead lists, remove duplicates and catch invalid email formats. Keep every column from
               your original files.
             </p>
-            <Start />
+            <div className="heroActions">
+              <Start />
+              <a className="demoLink" href="#demo" onClick={() => setCollapsed(false)}>
+                Try the demo <ChevronDown />
+              </a>
+            </div>
             <div className="privacy">
               <ShieldCheck /> No sign-up needed <b>·</b> Your files stay on your device
             </div>
           </section>
-          <Sample />
+          <Sample collapsed={collapsed} setCollapsed={setCollapsed} />
         </div>
         <section className="section" id="how-it-works">
           <h2>
-            How It <span>Works</span>
+            How it <span>works</span>
           </h2>
           <div className="steps">
             {steps.map(({ icon: Icon, title, text }, i) => (
@@ -180,7 +189,7 @@ export function Landing() {
         <section className="tint" id="features">
           <div className="section">
             <h2>
-              More Than <span>Deduplication</span>
+              More than <span>deduplication</span>
             </h2>
             <div className="features">
               {features.map(({ icon: Icon, title, text }) => (
@@ -199,7 +208,7 @@ export function Landing() {
         </section>
         <section className="section" id="faq">
           <h2>
-            Frequently Asked <span>Questions</span>
+            Frequently asked <span>questions</span>
           </h2>
           {questions.map(([title, text]) => (
             <details key={title}>
@@ -213,7 +222,7 @@ export function Landing() {
         </section>
         <section className="closing tint">
           <h2>
-            Ready to <span>Clean Your List?</span>
+            Ready to <span>clean your list?</span>
           </h2>
           <Start />
         </section>
