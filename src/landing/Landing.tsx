@@ -1,0 +1,229 @@
+import { useState } from 'react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  Files,
+  ListFilter,
+  Download,
+  Menu,
+  X,
+  ShieldCheck,
+  Sparkles,
+  DatabaseBackup,
+  Globe,
+  LockKeyhole,
+  Columns3,
+} from 'lucide-react'
+import '@fontsource-variable/montserrat'
+import { Illustrations } from './Illustrations'
+import { Sample } from './Sample'
+import './landing.css'
+
+const sections = [
+  ['How It Works', '#how-it-works'],
+  ['Features', '#features'],
+  ['FAQ', '#faq'],
+]
+const steps = [
+  {
+    icon: Files,
+    title: 'Add your lists',
+    text: 'Drop in one or more CSV or TXT files, or paste addresses. Choose the email column in each CSV.',
+  },
+  {
+    icon: ListFilter,
+    title: 'Review the results',
+    text: 'See which rows failed the format check and which were duplicates. You decide what to do with flagged addresses.',
+  },
+  {
+    icon: Download,
+    title: 'Export one CSV',
+    text: 'Download the emails you kept with all your original columns. Export rejected rows separately if you want to fix them.',
+  },
+]
+const features = [
+  {
+    icon: Columns3,
+    title: 'Keep the details',
+    text: 'When an address appears twice, Extractor IQ fills blank fields from the later row. The first value wins if both have data.',
+  },
+  {
+    icon: Globe,
+    title: 'Check mail routing',
+    text: 'Optional DNS checks show whether a domain has a mail route and whether SPF and DMARC records are present.',
+  },
+  {
+    icon: LockKeyhole,
+    title: 'Keep control of your data',
+    text: 'Your contact lists stay in your browser. Use your own suppression list to flag people or domains to exclude.',
+  },
+  {
+    icon: DatabaseBackup,
+    title: 'Pick up where you left off',
+    text: 'Save results in this browser, reopen them from History, or download a passphrase-protected backup to move between devices.',
+  },
+]
+const questions = [
+  [
+    'Is Extractor IQ free?',
+    'Yes. Import, review and export your lists for free. You don’t need an account or a credit card.',
+  ],
+  [
+    'Do my email lists leave my device?',
+    'The app processes your files locally. If you choose to check domains, Google Public DNS receives those domain names and your network IP. Email addresses and the other columns stay on your device.',
+  ],
+  [
+    'Will it tell me if an inbox exists?',
+    'No. Extractor IQ checks email format, flags common risks and can look up mail routing records. Those checks cannot confirm that a particular mailbox exists or guarantee delivery.',
+  ],
+  [
+    'How large can my lists be?',
+    'We tested 10 million single-column sample rows in desktop Chromium. Your capacity depends on available memory, browser storage and the number of columns. Try smaller batches for very wide files.',
+  ],
+  [
+    'Can I reopen a previous list?',
+    'Choose Save project in Results, then open it from History in the same browser. Local copies are unencrypted. Use a trusted device and download an encrypted backup before clearing site data or switching browsers.',
+  ],
+]
+function Brand() {
+  return (
+    <a className="brand" href="#top">
+      <img alt="" width="40" height="40" src="/extractor-iq.svg" />
+      Extractor IQ
+    </a>
+  )
+}
+function Navigation() {
+  const [active, setActive] = useState(false)
+  return (
+    <header
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setActive(false)
+      }}
+    >
+      <div className="navigation">
+        <Brand />
+        <nav id="nav" className={active ? 'open' : ''}>
+          {sections.map(([text, href]) => (
+            <a key={href} href={href} onClick={() => setActive(false)}>
+              {text}
+            </a>
+          ))}
+        </nav>
+        <a className="primary launch" href="/">
+          Open App <ArrowUpRight />
+        </a>
+        <button
+          className="menu"
+          aria-label={active ? 'Close menu' : 'Open menu'}
+          aria-expanded={active}
+          aria-controls="nav"
+          onClick={() => setActive(!active)}
+        >
+          {active ? <X /> : <Menu />}
+        </button>
+      </div>
+    </header>
+  )
+}
+function Start() {
+  return (
+    <a className="primary start" href="/">
+      Clean My List for Free <ArrowRight />
+    </a>
+  )
+}
+export function Landing() {
+  return (
+    <div id="top">
+      <Navigation />
+      <main>
+        <div className="showcase">
+          <section className="hero">
+            <Illustrations />
+            <a className="badge" href="https://www.outboundiq.net/">
+              <Sparkles /> A free tool by OutBound IQ
+            </a>
+            <h1>
+              Turn Messy Email Lists
+              <br /> Into <span>One Clean CSV.</span>
+            </h1>
+            <p>
+              Combine lead lists, remove duplicates and catch invalid email formats. Keep every column from
+              your original files.
+            </p>
+            <Start />
+            <div className="privacy">
+              <ShieldCheck /> No sign-up needed <b>·</b> Your files stay on your device
+            </div>
+          </section>
+          <Sample />
+        </div>
+        <section className="section" id="how-it-works">
+          <h2>
+            How It <span>Works</span>
+          </h2>
+          <div className="steps">
+            {steps.map(({ icon: Icon, title, text }, i) => (
+              <article key={title}>
+                <div className="stepIcon">
+                  <Icon />
+                  <small>0{i + 1}</small>
+                </div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="tint" id="features">
+          <div className="section">
+            <h2>
+              More Than <span>Deduplication</span>
+            </h2>
+            <div className="features">
+              {features.map(({ icon: Icon, title, text }) => (
+                <article key={title}>
+                  <div className="featureIcon">
+                    <Icon />
+                  </div>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className="section" id="faq">
+          <h2>
+            Frequently Asked <span>Questions</span>
+          </h2>
+          {questions.map(([title, text]) => (
+            <details key={title}>
+              <summary>
+                {title}
+                <ChevronDown />
+              </summary>
+              <p>{text}</p>
+            </details>
+          ))}
+        </section>
+        <section className="closing tint">
+          <h2>
+            Ready to <span>Clean Your List?</span>
+          </h2>
+          <Start />
+        </section>
+      </main>
+      <footer>
+        <Brand />
+        <a href="https://www.outboundiq.net/">
+          Built by OutBound IQ <ArrowUpRight />
+        </a>
+      </footer>
+    </div>
+  )
+}
