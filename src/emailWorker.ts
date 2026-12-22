@@ -1,148 +1,85 @@
-import Papa from 'papaparse';
+import Papa from 'papaparse'
+import { createBatch, exportCsv, pageSize, select, type Batch, type Request, type Source } from './batch'
 
-// Internal State for the Batch Session
-let seenEmails = new Set<string>();
-let valid: any[] = [];
-let disposable: string[] = [];
-let roleBased: string[] = [];
-let invalid: string[] = [];
-let stats = {
-  totalRows: 0,
-  duplicates: 0,
-  syntaxErrors: 0,
-};
-
-// Configuration constants
-const DISPOSABLE_DOMAINS = new Set([
-  'tempmail.com', 'throwawaymail.com', '10minutemail.com', 'mailinator.com', 
-  'guerrillamail.com', 'sharklasers.com', 'dispostable.com', 'yopmail.com'
-]);
-
-const ROLE_PREFIXES = [
-  'admin', 'support', 'info', 'sales', 'hello', 'contact', 'billing', 'jobs',
-  'marketing', 'office', 'webmaster', 'noreply', 'help', 'enquiry'
-];
-
-const validateEmail = (email: string) => {
-  const [localPart, domain] = email.toLowerCase().split('@');
-  const isDisposable = DISPOSABLE_DOMAINS.has(domain);
-  const isRoleBased = ROLE_PREFIXES.some(prefix => localPart === prefix || localPart.startsWith(prefix + '.'));
-  return { isDisposable, isRoleBased };
-};
-
-const analyzeDomain = (domain: string) => {
-  const PERSONAL_DOMAINS = new Set(['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'protonmail.com', 'zoho.com', 'me.com', 'msn.com']);
-  const parts = domain.split('.');
-  const tld = parts[parts.length - 1];
-  const type = PERSONAL_DOMAINS.has(domain) ? 'Personal' : 'Corporate';
-  return { tld, type };
-};
-
-self.onmessage = (e: MessageEvent) => {
-  const { action, file, selectedColumn, text } = e.data;
-
-  // RESET ACTION: Clears memory for a new batch
-  if (action === 'reset') {
-    seenEmails.clear();
-    valid = [];
-    disposable = [];
-    roleBased = [];
-    invalid = [];
-    stats = { totalRows: 0, duplicates: 0, syntaxErrors: 0 };
-    self.postMessage({ action: 'reset_complete' });
-    return;
-  }
-
-  // FINALIZE ACTION: Returns the aggregated results
-  if (action === 'finalize') {
-    self.postMessage({ 
-      action: 'result', 
-      results: { valid, disposable, roleBased, invalid, stats } 
-    });
-    return;
-  }
-
-  // PROCESS ACTION: Ingests a single file into the current session state
-  if (action === 'process') {
-    if (file) {
-      Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        chunk: (results) => {
-          results.data.forEach((row: any) => {
-            stats.totalRows++;
-            const rawEmail = row[selectedColumn];
-            
-            if (!rawEmail) {
-              stats.syntaxErrors++;
-              return;
-            }
-
-            const email = String(rawEmail).toLowerCase().trim();
-
-            // Check Deduplication
-            if (seenEmails.has(email)) {
-              stats.duplicates++;
-              return;
-            }
-
-            // Check Syntax
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-              invalid.push(email);
-              stats.syntaxErrors++;
-              return;
-            }
-
-            // If we are here, it's a new, valid email
-            seenEmails.add(email);
-            
-            const domain = email.split('@')[1];
-            const { isDisposable, isRoleBased } = validateEmail(email);
-            const { tld, type } = analyzeDomain(domain);
-
-            valid.push({
-              ...row,
-              extractedEmail: email,
-              domain,
-              tld,
-              type,
-              isDisposable,
-              isRoleBased
-            });
-
-            if (isDisposable) disposable.push(email);
-            if (isRoleBased) roleBased.push(email);
-          });
-        },
-        complete: () => {
-          // Notify main thread this specific file is done, but don't send all data yet
-          self.postMessage({ action: 'file_complete', filename: file.name });
+function parseCsv(source: Source, add: (email: string, row: string[]) => void) {
+  const { file, headers, column } = source
+  return new Promise<void>((resolve, reject) => {
+    let first = true
+    Papa.parse<string[]>(file, {
+      skipEmptyLines: true,
+      chunk({ data, errors }, parser) {
+        const error = errors.find(e => e.type !== 'Delimiter')
+        if (error) {
+          reject(new Error(error.message))
+          parser.abort()
+          return
         }
-      });
-    } else if (text) {
-      // Text logic (Simplified for batch context)
-      const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-      const rawMatches = text.match(emailRegex) || [];
-      
-      rawMatches.forEach((email: string) => {
-        stats.totalRows++;
-        const clean = email.toLowerCase().trim();
-        
-        if (seenEmails.has(clean)) {
-          stats.duplicates++;
-          return;
+        for (const row of data) {
+          if (first) {
+            first = false
+            continue
+          }
+          if (row.length > headers.length) {
+            reject(new Error('A row has more fields than the header. Check delimiters and quotes.'))
+            parser.abort()
+            return
+          }
+          add(row[column] ?? '', row)
         }
-        
-        seenEmails.add(clean);
-        const domain = clean.split('@')[1];
-        const { isDisposable, isRoleBased } = validateEmail(clean);
-        const { tld, type } = analyzeDomain(domain);
+      },
+      complete: () => resolve(),
+      error: reject,
+    })
+  })
+}
 
-        valid.push({ extractedEmail: clean, domain, tld, type, isDisposable, isRoleBased });
-        if (isDisposable) disposable.push(clean);
-        if (isRoleBased) roleBased.push(clean);
-      });
-      self.postMessage({ action: 'file_complete', filename: 'Raw Text' });
+async function processFiles(data: Source[]) {
+  const batch = createBatch()
+  for (const [index, source] of data.entries()) {
+    self.postMessage({ index })
+    try {
+      const add = batch.startSource(source.headers)
+      if (source.headers.length) {
+        await parseCsv(source, add)
+      } else {
+        const text = await source.file.text()
+        for (const token of text.match(/[^\s,;<>"]+@[^\s,;<>"]*/g) ?? []) {
+          add(token.replace(/^[([]|[)\].:]+$/g, ''))
+        }
+      }
+    } catch (error) {
+      self.postMessage({ error: source.file.name + ' — ' + (error instanceof Error ? error.message : 'Unable to read file') })
+      return
     }
   }
-};
+  return batch.finish()
+}
+
+// Only the displayed page and finished CSV cross the worker boundary.
+let result: Batch | undefined
+self.onmessage = async ({ data }: MessageEvent<Request>) => {
+  try {
+    if (data.action === 'load') {
+      result = await processFiles(data.sources)
+      if (result) self.postMessage({ counts: result.counts, columns: result.headers.length })
+      return
+    }
+    if (!result) throw new Error('Import your files first.')
+    const leads = select(result.leads, data.filter)
+    if (data.action === 'preview') {
+      const start = data.page * pageSize
+      const rows = leads.slice(start, start + pageSize).map(({ email, domain, type, role, disposable }) =>
+        ({ email, domain, type, role, disposable }))
+      self.postMessage({ ...data, rows, total: leads.length })
+      return
+    }
+    const parts: BlobPart[] = ['\uFEFF']
+    for (let i = 0; i < leads.length; i += 2000) {
+      if (i) parts.push('\r\n')
+      parts.push(new Blob([exportCsv(result.headers, leads.slice(i, i + 2000), !i)]))
+    }
+    self.postMessage({ csv: new Blob(parts, { type: 'text/csv;charset=utf-8' }) })
+  } catch (error) {
+    self.postMessage({ error: error instanceof Error ? error.message : 'Processing failed.' })
+  }
+}

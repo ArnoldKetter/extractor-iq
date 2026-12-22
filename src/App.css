@@ -1,42 +1,152 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
+header { background: white; border-bottom: 1px solid var(--line) }
+.bar, .brand, nav, .right, .privacy, .actions, .row, .metric, .note, .inputRow, label, [role=status], .filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar { max-width: 1290px; padding: 0 5%; margin: auto; height: 76px }
+.brand { font-size: 22px; letter-spacing: -.05em; font-weight: 730 }
+.brand img { width: 35px }
+nav { height: 100%; margin-left: 6%; gap: 28px }
+nav button, .help, .remove, .filters button {
+  box-shadow: none; background: transparent; border: 0; color: var(--muted); padding: 0 5px;
+}
+nav button { height: 100%; border-radius: 0; position: relative }
+nav button[aria-current] { color: var(--blue) }
+nav button[aria-current]:after { content: ''; height: 3px; background: currentColor; position: absolute; inset: auto 0 -1px; border-radius: 3px 3px 0 0 }
+.right { margin-left: auto; gap: 23px }
+.privacy { font-size: 13px; gap: 7px; color: #52617a; font-weight: 490 }
+.privacy svg { color: var(--green) }
+.help { min-height: 34px; width: 34px }
+.help svg { width: 21px; height: 21px }
+main { max-width: 1080px; width: 90%; margin: 52px auto 70px }
+.row { justify-content: space-between }
+.intro { margin-bottom: 28px }
+.intro p { font-size: 15px }
+.intro button { font-size: 13px }
+.intro button svg { color: var(--blue) }
+.drop {
+  position: relative;
+  background: #f3f6ff;
+  border: 1.5px dashed #96abed;
+  border-radius: 19px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+  padding: 32px 16px 44px;
+  isolation: isolate;
 }
-
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
+.drop:before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(#b9c9fc .9px, transparent 1px) center/18px 18px;
+  mask-image: linear-gradient(90deg, #0009, transparent 40%, transparent 60%, #0009);
+  z-index: -1;
 }
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
+.drop.dragging { background-color: #e6ecff; border-color: var(--blue) }
+.drop img { width: 214px; margin-bottom: 10px }
+.drop h2 { font-size: 22px }
+.drop .actions { margin-top: 24px; gap: 12px }
+.drop button { min-height: 44px; padding: 0 19px }
+.drop.compact { flex-direction: row; padding: 21px 26px; gap: 20px; text-align: left }
+.compact img { width: 94px; margin: 0 }
+.compact h2 { font-size: 17px }
+.compact p { font-size: 13px; margin-top: 3px }
+.compact .actions { margin: 0 0 0 auto }
+.summaryTitle { margin: 36px 0 16px }
+.summary, .panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 3px 6px #1e315805;
+  overflow: hidden;
 }
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); font-variant-numeric: tabular-nums }
+.metric { padding: 28px 12px 28px 14%; gap: 15px; position: relative; color: #526078; font-size: 13px; font-weight: 520 }
+.metric + .metric { border-left: 1px solid var(--line) }
+.metric strong { color: #192339; display: block; letter-spacing: -.04em; font-weight: 670; font-size: clamp(21px,2.4vw,30px); line-height: 1.2; margin-top: 3px; overflow-wrap: anywhere }
+.metric .icon, .operator, .fileIcon { display: grid; place-items: center; flex: none }
+.icon { color: var(--blue); background: #eef1ff; width: 44px; height: 44px; border-radius: 12px }
+.icon svg { width: 22px; height: 22px }
+.metric1 .icon { color: #df525b; background: #ffeff0 }
+.metric2 .icon { color: #bd7014; background: #fff4de }
+.metric3 { background: #effbf6 }
+.metric3 .icon { color: var(--green); background: #d2f5e7 }
+.metric3 strong, .metric3 { color: #067559 }
+.operator { width: 28px; height: 28px; position: absolute; left: -14px; border: 1px solid var(--line); border-radius: 50%; color: #72819b; background: white }
+.operator svg { width: 15px; stroke-width: 2.5 }
+.note { justify-content: center; gap: 7px; font-size: 13px; margin: 24px auto; color: #65718a }
+.note svg { width: 16px }
+.panel { margin-top: 26px }
+.panelHead, .inputRow, .row.error, footer, .filters { padding: 18px 24px }
+.panelHead p, footer, .fileInfo p, [role=status], label { color: var(--muted); font-size: 13px }
+[role=status] { color: var(--green); gap: 6px }
+.inputRow, footer { border-top: 1px solid #e9edf4 }
+.fileIcon { width: 37px; height: 42px; border-radius: 8px; background: #e9f9f2; color: var(--green) }
+.fileInfo { min-width: 0; overflow-wrap: anywhere; margin-right: auto }
+.fileInfo b { font-weight: 580 }
+.fileInfo p { margin-top: 2px }
+.error { display: block; color: #b0343d; font-size: 13px }
+select { padding: 0 10px; max-width: 190px; min-height: 36px }
+.filters { padding-top: 0; gap: 5px; flex-wrap: wrap }
+.filters button { min-height: 32px; padding: 0 12px; font-size: 13px }
+.filters [aria-pressed=true] { background: #eaf0ff; color: #2b4bdb }
+.scroll { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap }
+th, td { border-top: 1px solid #e9edf4; padding: 14px 24px }
+th { background: #f7f9fc; color: var(--muted); font-size: 12px; font-weight: 570 }
+.empty { text-align: center; padding: 24px }
+.warning { color: #a53743; background: #fff0f2 }
+footer button { min-height: 32px; padding: 0 8px }
+dialog { width: min(94%,460px); border: 0; border-radius: 16px; padding: 26px; color: inherit }
+dialog::backdrop { background: #111d3f66 }
+dialog p { margin: 12px 0 18px }
+dialog .actions { justify-content: end }
+textarea { padding: 12px; width: 100%; min-height: 150px; margin-bottom: 16px; resize: vertical }
+.spin { animation: spin 1s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+@media(max-width: 940px) {
+  .compact img { display: none }
+  .metric { padding: 22px 12px 22px 23px; gap: 9px }
+  .metric .icon { width: 32px; height: 36px; border-radius: 8px }
+  .metric .icon svg { width: 18px }
+  .privacy { display: none }
+  .inputRow { flex-wrap: wrap }
+  .fileInfo { flex: 1 }
+  .inputRow label { order: 4; width: 100% }
 }
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+@media(max-width: 760px) {
+  .bar { height: auto; flex-wrap: wrap; padding-top: 14px; gap: 5px }
+  nav { order: 3; width: 100%; margin: 0; height: 46px }
+  main { margin-top: 28px }
+  h1 { font-size: 28px }
+  .intro, .panelHead:not(.queue .panelHead), .drop.compact { flex-direction: column; align-items: flex-start; gap: 16px }
+  .drop.compact { text-align: center; align-items: center }
+  .compact .actions { margin: 0 }
+  .drop { padding: 20px 10px 30px }
+  .drop img { width: 160px }
+  .drop h2 { font-size: 19px }
+  .drop p { font-size: 13px }
+  .drop button, button { padding: 0 11px; font-size: 13px; gap: 6px }
+  .summary { grid-template-columns: 1fr 1fr }
+  .metric { padding: 20px 12px; flex-direction: column; text-align: center; gap: 6px }
+  .metric2, .metric3 { border-top: 1px solid var(--line) }
+  .metric2 .operator { left: calc(50% - 14px); top: -14px }
+  .metric2.metric2 { border-left: 0 }
+  .summaryTitle { margin-top: 25px }
+  .note { align-items: flex-start }
+  .panelHead, .inputRow, .filters, footer, th, td { padding: 14px }
+  .panelHead h2 { font-size: 16px }
+  .queue .panelHead { flex-wrap: wrap }
+  .filters { padding-top: 0 }
+  .filters button { padding: 0 7px }
+  select { max-width: 58% }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
+@media(max-width: 760px) {
+  table, tbody { display: block; white-space: normal }
+  thead, .noFlags, td:nth-child(2) { display: none }
+  tr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 14px }
+  td { border: 0; padding: 0; font-size: 12px; color: var(--muted) }
+  td:first-child { width: 100%; font-size: 14px; color: #192339; overflow-wrap: anywhere }
 }

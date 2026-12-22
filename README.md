@@ -1,81 +1,24 @@
-# React + TypeScript + Vite
+# Extractor IQ v1.2
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Extractor IQ combines CSV lead lists and email addresses from plain text into one downloadable CSV. Processing runs in a browser worker. The app has no upload endpoint or persistent list storage. Refreshing the page clears your batch.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Use Node.js 24 and npm. Run `npm ci` and `npm run dev`, then open the address Vite prints. Use **Try sample files** to see eight rows become five clean emails after two invalid rows and one duplicate are removed. Select **Clear all** before adding real data.
 
-## React Compiler
+Run `npm test` for the batch tests, `npm run lint` for ESLint and `npm run build` for type checking and the production bundle in `dist/`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Combine lists
 
-## Expanding the ESLint configuration
+1. Select or drop one or more UTF-8 CSV or TXT files. Each CSV needs a header row. You can also paste text.
+2. Check the email column chosen for each CSV and change it if needed. When all files are mapped, the app recalculates the combined list automatically.
+3. Review the counts per file and across the batch. Imported minus invalid minus duplicates equals clean emails. Each CSV data row counts once, including rows with an empty email field. Empty lines are skipped. Plain text contributes address candidates containing an @ sign.
+4. Choose **View results** and **Export CSV**. The default **All** filter exports the combined list. Other filters export matching records across all pages.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Data rules
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-OutBound IQ: Email Intelligence ToolArchitecture: React SPA + Vite + Web Workers.
-Operational Highlights:
-- Privacy: Zero server-side interaction. All data remains in the user's browser.
-- Performance: High-volume files (100k+) are streamed via PapaParse chunk logic inside a background Web Worker to bypass the 1.5GB Structured Clone limit.
-- Complexity: $O(N)$ lookup via Hash Maps for metadata preservation.
-Maintenance:
-- Disposable Lists: Update DISPOSABLE_DOMAINS in src/emailWorker.ts to include new burner providers.
-- Role Prefixes: Modify ROLE_PREFIXES in the worker to refine departmental identification.
+- The syntax check accepts common unquoted addresses with ASCII domain names. It does not verify mailbox existence or deliverability. Role, disposable and personal provider labels use local lists in `src/batch.ts`. Other domains are unclassified.
+- Addresses are trimmed and lowercased for comparison. A valid address counts toward the first file in which it appears. Each later occurrence counts as a duplicate. The first nonblank value in each column wins, so later rows can fill gaps.
+- The first export field is the normalized email. Original columns follow in first-seen order, including headers from files with no clean addresses. Identically named columns share a field. Case and spacing matter. Repeated headers in one file receive suffixes, and blank headers receive positional names.
+- The generated fields are extractedEmail, domain, tld, type, isDisposable and isRoleBased. If an original column has the same name, the generated name gets an IQ_ prefix. Spreadsheet formula prefixes are escaped with an apostrophe.
+- CSV parsing and export run in chunks. The worker keeps unique records in memory, so available memory and the width of the rows limit batch size.
