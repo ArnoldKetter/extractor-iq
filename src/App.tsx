@@ -144,7 +144,7 @@ export default function App() {
   const busy = !summary && !error && (ready || inputs.some(s => s.loading))
   return <>
     <header><div className="bar">
-      <div className="brand"><img src="/extractor.svg" alt=""/>Extractor IQ <small>v1.2</small></div>
+      <div className="brand"><img src="/extractor-iq.svg" alt=""/>Extractor IQ <small>v1.2</small></div>
       <nav>
         <button aria-current={!results ? 'page' : undefined} onClick={() => setResults(false)}><ArrowUpFromLine/>Import</button>
         <button aria-current={results ? 'page' : undefined} disabled={!summary} onClick={() => setResults(true)}><MailCheck/>Results</button>
