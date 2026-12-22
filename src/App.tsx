@@ -12,6 +12,8 @@ import {
   FileSpreadsheet,
   FileText,
   FlaskConical,
+  FolderClock,
+  Save,
   Inbox,
   LoaderCircle,
   MailCheck,
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react'
 import { emptyCounts } from './columns'
 import type { Counts } from './batch'
+import { History } from './History'
 import { Review } from './Review'
 import { Job, RulesPanel } from './Job'
 import { batchName, cleanUp } from './storage'
@@ -75,6 +78,8 @@ export default function App() {
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState('')
 
+  const [history, setHistory] = useState<'save' | 'list' | null>(null)
+  const [opened, setOpened] = useState<{ blob: Blob; backup: boolean } | null>(null)
   const [drag, setDrag] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const help = useRef<HTMLDialogElement>(null)
@@ -87,6 +92,7 @@ export default function App() {
   function change(update: (prev: Input[]) => Input[]) {
     worker.current?.terminate()
     worker.current = null
+    setOpened(null)
     setInputs(update)
     setSummary(null)
     setPage(null)
@@ -95,6 +101,20 @@ export default function App() {
     setError('')
     setResults(false)
     setPending(false)
+  }
+  function reset() {
+    change(() => [])
+    setRules('')
+    setRevision((n) => n + 1)
+  }
+  function imports() {
+    if (!opened) setResults(false)
+    else if (
+      window.confirm(
+        'Close this working copy? Unsaved changes will be lost. Saved projects will stay in History.',
+      )
+    )
+      reset()
   }
   function update(id: string, patch: Partial<Input>) {
     change((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
@@ -126,7 +146,7 @@ export default function App() {
     cleanUp().catch(() => {})
   }, [])
   useEffect(() => {
-    if (!ready) return
+    if (!ready && !opened) return
     const name = batchName()
     const w = new Worker(new URL('./emailWorker.ts', import.meta.url), { type: 'module' })
     worker.current = w
@@ -140,6 +160,8 @@ export default function App() {
     window.addEventListener('pagehide', leave)
     function fail(message: string) {
       if (worker.current !== w) return
+      if (opened) setOpened(null)
+      setPage(null)
       setError(message)
       setTask(null)
       setPending(false)
@@ -157,6 +179,14 @@ export default function App() {
       }
       if ('counts' in data) {
         setSummary(data)
+        if (opened) {
+          setResults(true)
+          setNotice(
+            opened.backup
+              ? 'Backup restored. Save this project to keep it in this browser.'
+              : 'Working copy opened. Save changes as a new project to keep them.',
+          )
+        }
         return
       }
       setTask(null)
@@ -172,12 +202,14 @@ export default function App() {
         else setNotice('CSV saved.')
       }
     }
-    w.postMessage({ action: 'load', sources: inputs, name, rules })
+    w.postMessage(
+      opened ? { action: 'open', blob: opened.blob, name } : { action: 'load', sources: inputs, name, rules },
+    )
     return () => {
       window.removeEventListener('pagehide', leave)
       dispose()
     }
-  }, [inputs, ready, rules])
+  }, [inputs, ready, rules, opened])
 
   const busy = !summary && !error && (ready || inputs.some((s) => s.loading))
   return (
@@ -186,14 +218,10 @@ export default function App() {
         <div className="bar">
           <div className="brand">
             <img src="/extractor-iq.svg" alt="" />
-            Extractor IQ <small>v2.0</small>
+            Extractor IQ <small>v2.1</small>
           </div>
           <nav>
-            <button
-              aria-current={!results ? 'page' : undefined}
-              disabled={pending}
-              onClick={() => setResults(false)}
-            >
+            <button aria-current={!results ? 'page' : undefined} disabled={pending} onClick={imports}>
               <ArrowUpFromLine />
               Import
             </button>
@@ -204,6 +232,10 @@ export default function App() {
             >
               <MailCheck />
               Results
+            </button>
+            <button disabled={busy || pending} onClick={() => setHistory('list')}>
+              <FolderClock />
+              History
             </button>
           </nav>
           <div className="right">
@@ -220,26 +252,34 @@ export default function App() {
       <main>
         <div className="row intro">
           <div>
-            <h1>{results ? 'List results' : 'Import email lists'}</h1>
+            <h1>
+              {results
+                ? (summary?.project ?? 'List results')
+                : opened
+                  ? 'Opening project'
+                  : 'Import email lists'}
+            </h1>
             <p>
               {results
                 ? 'Review flags before exporting. Scores reflect quality signals. Mailbox availability is unverified.'
-                : 'Combine lists, score email quality and review flagged addresses.'}
+                : opened
+                  ? 'Loading saved results from this device.'
+                  : 'Combine lists, score email quality and review flagged addresses.'}
             </p>
           </div>
           {results ? (
-            <button disabled={pending} onClick={() => setResults(false)}>
-              <ChevronLeft />
-              Edit imports
-            </button>
-          ) : inputs.length ? (
-            <button
-              onClick={() => {
-                change(() => [])
-                setRules('')
-                setRevision((n) => n + 1)
-              }}
-            >
+            <div className="actions">
+              <button disabled={pending} onClick={imports}>
+                <ChevronLeft />
+                {opened ? 'New import' : 'Edit imports'}
+              </button>
+              <button disabled={pending || !page} onClick={() => setHistory('save')}>
+                <Save />
+                Save project
+              </button>
+            </div>
+          ) : opened ? null : inputs.length ? (
+            <button onClick={reset}>
               <X />
               Clear all
             </button>
@@ -273,7 +313,12 @@ export default function App() {
             Changing files, rules or column mappings will reset manual removals and domain checks.
           </p>
         )}
-        {!results && (
+        {error && !inputs.length && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        {!results && !opened && (
           <>
             <input
               type="file"
@@ -413,31 +458,53 @@ export default function App() {
             )}
           </>
         )}
-        <div className="row summaryTitle">
-          <h2>List summary</h2>
-          {!!page && !results && (
-            <button
-              className="primary"
-              onClick={() => {
-                setResults(true)
-                window.scrollTo(0, 0)
-              }}
-            >
-              View results
-              <ArrowRight />
-            </button>
-          )}
-        </div>
-        <SummaryBar counts={summary?.counts ?? []} waiting={!!inputs.length && !summary} />
-        {results && summary && page ? (
-          <Review summary={summary} send={send} page={page} disabled={pending} />
-        ) : (
-          <p className="note">
-            <ShieldCheck />
-            Your lists stay in this browser. Optional DNS checks share domain names with Google Public DNS.
-          </p>
+        {(!opened || results) && (
+          <>
+            <div className="row summaryTitle">
+              <h2>List summary</h2>
+              {!!page && !results && (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setResults(true)
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  View results
+                  <ArrowRight />
+                </button>
+              )}
+            </div>
+            <SummaryBar counts={summary?.counts ?? []} waiting={!!inputs.length && !summary} />
+            {results && summary && page ? (
+              <Review summary={summary} send={send} page={page} disabled={pending} />
+            ) : (
+              <p className="note">
+                <ShieldCheck />
+                Your lists stay in this browser. Optional DNS checks share domain names with Google Public
+                DNS.
+              </p>
+            )}
+          </>
         )}
       </main>
+      {history && (
+        <History
+          mode={history}
+          current={summary?.project}
+          occupied={!!(inputs.length || opened || rules)}
+          close={() => setHistory(null)}
+          open={(blob, backup) => {
+            reset()
+            setPending(true)
+            setOpened({ blob, backup })
+            window.scrollTo(0, 0)
+          }}
+          save={(title) => {
+            if (page) send({ action: 'save', title, filter: page.filter, page: page.page })
+          }}
+        />
+      )}
       <dialog ref={paste} aria-labelledby="paste-title">
         <form
           onSubmit={(e) => {
@@ -492,7 +559,13 @@ export default function App() {
         </p>
         <p>
           Export includes every source column across all pages in the active view. Changing files or mappings
-          resets removals and DNS results. Keep this tab open. Clear all deletes temporary batch storage.
+          resets removals and DNS results. Keep this tab open. Clear all deletes the temporary batch. It
+          leaves saved projects in History.
+        </p>
+        <p>
+          Save project keeps a local copy of all results until deleted or browser storage is cleared. History
+          lets you reopen, back up or delete saved projects. Reopened copies preserve flags and columns. To
+          change the mapping or rules, start a new import with your original files.
         </p>
         <button className="primary" onClick={() => help.current?.close()}>
           Got it

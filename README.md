@@ -1,4 +1,4 @@
-# Extractor IQ v2.0
+# Extractor IQ v2.1
 
 Extractor IQ combines email lists, scores address quality, and lets users review and reverse exclusions. It runs as a static React app with a dedicated Web Worker. There is no application server, paid API, account requirement or server-side list store.
 
@@ -15,6 +15,15 @@ Hosting bandwidth, usage limits and plan eligibility still apply. Check the [Ver
 3. Optionally add exact email addresses and domain names in **Suppression list & blocked domains**. Use whitespace, commas or semicolons, or upload a one-column TXT or CSV up to 10 MB. Apply rules to flag matches. The lists are local to this batch. A blocked domain matches only that exact domain.
 4. **View results** shows every unique address that passes the format check. **Review** is a subset of Kept. Review flags, including suppression matches, stay in the kept export until you remove them. Use the minus button on a row or confirm **Remove matching** for all pages of a filter. **Removed** lets you restore them. Changing inputs, mapping or rules rebuilds the batch and resets decisions and DNS results.
 5. **Export CSV** saves every page in the selected view. Choose **Kept** to export the combined list after your decisions. **Invalid** and **Duplicates** export the separate rejected source records for correction or audit. **Report** downloads counts only. Flags and filters overlap, so their counts should not be added together.
+
+### Saved projects and encrypted backups
+
+- In **Results**, choose **Save project** and name your snapshot. This is opt-in. Each save creates a new copy, even with the same name. **Clear all** clears the working batch. Saved projects stay in **History**.
+- Open a project to review and re-export it. The working copy includes all result columns, invalid and duplicate records, removals, suppression flags, DNS observations, counts, filter and page. A restore makes no DNS requests. Keep your original files to change mappings or rules. The snapshot excludes original filenames, input file objects and raw suppression lists.
+- History uses unencrypted IndexedDB on this site, in this browser profile. Anyone using that profile can read these results. Browser eviction, clearing site data or ending private browsing can remove them. Delete a project in **History** to remove the saved copy and its index entry. Close any open working copies separately and manage downloaded files yourself.
+- In **History**, choose **Backup** and enter a unique passphrase of 12 or more characters. Save the .extractoriq file and keep the passphrase separately. There is no recovery service. To move to another browser, device or domain, download a backup before losing access to the original site. Select **History → Restore backup** on the new site. Only open trusted files. Restoring creates a temporary working copy. Save it to add it to local History.
+- Backups use Web Crypto with PBKDF2-HMAC-SHA-256 (600,000 iterations, fresh 32-byte salt) and AES-256-GCM. Each 4 MiB chunk has a unique counter under the file key. The version and total length are authenticated with each chunk. The file size and download timestamp are visible. CSV exports have no password protection.
+- Large saves need storage for both the working batch and the snapshot. Backups may also use temporary disk space. Each result block and the metadata record are limited to 128 MiB each. Capacity depends on the device and browser.
 
 ### Interpreting results
 
@@ -41,3 +50,7 @@ Keep the tab open. Pause and resume work within a session. Clear all, replacing 
 For exports of 50,000 rows or more, browsers with the File System Access API offer direct streaming to a chosen file. Other browsers create a download Blob and can run out of space. Regular desktop Chromium is recommended for large jobs. Disk quota, memory, available storage, row width, number of distinct domains and browser policies all affect capacity. Split very wide lists if necessary.
 
 To reproduce the scale test, install Python Playwright and Chromium in the test environment and build the app. Run `python scripts/benchmark.py 1000000`, then `python scripts/benchmark.py 10000000`. The test generates one-column synthetic data on one reserved domain, exercises pause/resume, saves through a real browser file handle in a temporary profile and checks every exported address for duplicates or alteration. It makes no DNS requests.
+
+Use `python scripts/benchmark.py 1000000 --history` to include saving, reloading, reopening, exporting and deleting a project. Increase the row count to 10000000 for the larger run.
+
+With a local production preview running, use `python scripts/history.py http://localhost:4173/` to test encrypted backup transfer between isolated browser profiles, deletion and CSV equivalence.

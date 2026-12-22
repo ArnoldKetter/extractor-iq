@@ -213,3 +213,40 @@ textarea { padding: 12px; width: 100%; min-height: 150px; margin-bottom: 16px; r
   .review .actions { gap:6px }
   .review .actions button { padding:0 8px }
 }
+
+.intro h1, .history p, .alert { overflow-wrap: anywhere }
+.intro > div:first-child { min-width: 0 }
+.intro .actions, .history .actions, .historyTools { flex-wrap: wrap }
+.history.wide { width: min(94%, 750px) }
+.history h2 { font-size: 21px }
+.history label {
+  flex-direction: column; align-items: stretch; gap: 5px;
+  font-weight: 550; margin: 16px 0;
+}
+.history input {
+  padding: 10px 12px; font: inherit; color: inherit; background: white;
+  border: 1px solid #cbd4e4; border-radius: 8px; width: 100%;
+}
+.history .danger { color: #ac323e; border-color: #f3d5d7 }
+.history .danger:hover { background: #fff2f3 }
+.historyTools { margin: 24px 0 14px }
+.historyTools b, .projectItem span { font-size: 13px; color: var(--muted); font-weight: 470 }
+.historyEmpty { text-align: center; border: 1px dashed #c3ceef; border-radius: 14px; padding: 36px 18px 18px; background: #f6f8ff }
+.historyEmpty svg { color: var(--blue); width: 34px; height: 34px; margin-bottom: 10px }
+.historyEmpty h2 { font-size: 17px }
+.projectItem { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line) }
+.projectItem span { display: block; margin-top: 4px }
+.projectItem .actions { flex-shrink: 0 }
+.projectItem button { padding: 0 11px; font-size: 13px; min-height: 36px }
+@media (max-width: 760px) {
+  nav { justify-content: space-between; gap: 0 }
+  .history { padding: 18px }
+  .projectItem { flex-direction: column; align-items: stretch }
+  .projectItem .actions { justify-content: start }
+  .history button { padding: 0 9px }
+}
+@media (max-width: 390px) {
+  nav button { padding: 0 2px }
+  .projectItem .actions { gap: 6px }
+  .intro .actions button { padding: 0 8px }
+}

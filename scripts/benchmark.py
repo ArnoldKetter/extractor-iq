@@ -11,8 +11,10 @@ from time import monotonic
 from playwright.sync_api import sync_playwright
 
 parser = ArgumentParser()
+parser.add_argument("--history", action="store_true", help="Save a local project, reload and reopen before exporting.")
 parser.add_argument("count", type=int, nargs="?", default=1_000_000)
-size = parser.parse_args().count
+args = parser.parse_args()
+size = args.count
 if size < 50_000:
     parser.error("Choose at least 50,000 rows to exercise direct file saving.")
 
@@ -35,13 +37,6 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", 0), handler)
         page = browser.new_page()
         page.set_default_timeout(600_000)
         page.goto(f"http://127.0.0.1:{server.server_port}")
-        # Substitute only the native save dialog. Use a real file in private
-        # origin storage and exercise the same worker and writable stream.
-        page.evaluate("""() => {
-          window.showSaveFilePicker = async () => window.output =
-            await (await navigator.storage.getDirectory()).getFileHandle('out.csv', {create:true})
-        }""")
-
         def click(name):
             page.get_by_role("button", name=name, exact=True).click()
 
@@ -51,7 +46,25 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", 0), handler)
         click("Resume")
         click("View results")
         print(f"Imported in {monotonic()-start:.1f}s", flush=True)
+        if args.history:
+            click("Save project")
+            page.get_by_label("Project name").fill("Scale test")
+            click("Save locally")
+            page.get_by_text("in History on this browser", exact=False).wait_for()
+            print(f"Project saved in {monotonic()-start:.1f}s total", flush=True)
+            page.reload()
+            page.on("dialog", lambda dialog: dialog.accept())
+            click("History")
+            click("Open")
+            page.get_by_text("Working copy opened", exact=False).wait_for()
+            print(f"Reopened in {monotonic()-start:.1f}s total", flush=True)
+        # Substitute only the native dialog with a real, private file handle.
+        page.evaluate("""() => {
+          window.showSaveFilePicker = async () => window.output =
+            await (await navigator.storage.getDirectory()).getFileHandle('out.csv', {create:true})
+        }""")
         click(f"Export CSV ({size:,})")
+        page.get_by_text("CSV saved.", exact=True).wait_for()
         notice = page.locator(".alert").inner_text()
         assert notice == "CSV saved.", notice
         print(f"Saved in {monotonic()-start:.1f}s total", flush=True)
@@ -82,9 +95,17 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", 0), handler)
         }""", size)
         assert result["count"] == size
         print("Verified", result)
-        click("Edit imports")
-        click("Clear all")
-        page.wait_for_function("async () => (await indexedDB.databases()).length === 0")
+        if args.history:
+            click("New import")
+            click("History")
+            click("Delete Scale test")
+            click("Delete project")
+            page.get_by_text("No saved projects yet").wait_for()
+        else:
+            click("Edit imports")
+            click("Clear all")
+        page.wait_for_function("""async () => !(await indexedDB.databases())
+          .some(db => db.name.startsWith('extractor-iq-batch-'))""")
     finally:
         browser.close()
         server.shutdown()

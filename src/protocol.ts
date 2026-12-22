@@ -2,7 +2,13 @@ export const pageSize = 15
 import type { Counts, Source } from './batch'
 import type { Filter } from './quality'
 import type { Health } from './dns'
-export type Summary = { counts: Counts[]; columns: number; domains: number; truncated: boolean }
+export type Summary = {
+  counts: Counts[]
+  columns: number
+  domains: number
+  truncated: boolean
+  project?: string
+}
 export type Preview = { email: string; key: [number, number]; mask: number; health?: Health }
 export type Page = {
   rows: Preview[]
@@ -18,6 +24,8 @@ export type Page = {
 }
 export type Task = { stage: string; fraction: number; seconds: number }
 export type Request =
+  | { action: 'open'; blob: Blob; name: string }
+  | { action: 'save'; title: string; filter: Filter; page: number }
   | { action: 'load'; sources: Source[]; name: string; rules: string }
   | { action: 'preview'; page: number; filter: Filter }
   | { action: 'export'; filter: Filter; handle?: FileSystemFileHandle }

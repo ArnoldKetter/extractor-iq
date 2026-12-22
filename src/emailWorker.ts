@@ -3,12 +3,14 @@ import Papa from 'papaparse'
 import { exportCsv, type Lead } from './batch'
 import { dnsLimit, health, RateLimit, type Health } from './dns'
 import { hydrate, ingest, type Dataset, type Stored } from './engine'
+import { snapshot, restoreSnapshot } from './snapshot'
+import { saveProject } from './projects'
 import { openBatch } from './storage'
 import { bits, filters, matches, quality, reasons, rulesFrom, suggestion, type Filter } from './quality'
 import type { Request, Response, Preview } from './protocol'
 
 const send = (message: Response) => self.postMessage(message)
-const checks = new Map<number, Health>()
+let checks = new Map<number, Health>()
 let result: Dataset
 let paused = false,
   stopped = false,
@@ -210,18 +212,61 @@ async function run(data: Request) {
   paused = stopped = false
   let notice = ''
   switch (data.action) {
+    case 'save': {
+      const saved = Date.now()
+      const blob = await snapshot(
+        result,
+        checks,
+        { name: data.title, saved, filter: data.filter, page: data.page },
+        async (fraction) => {
+          await progress('Saving project', fraction)
+          if (stopped) throw new Error('Save cancelled.')
+        },
+      )
+      if (stopped) throw new Error('Save cancelled.')
+      await saveProject(
+        {
+          id: crypto.randomUUID(),
+          saved,
+          name: data.title,
+          bytes: blob.size,
+          imported: result.counts.reduce((n, c) => n + c.imported, 0),
+          invalid: totals.get('Invalid')!,
+          duplicates: totals.get('Duplicates')!,
+          kept: totals.get('All')!,
+          removed: totals.get('Removed')!,
+        },
+        blob,
+      )
+      send({ notice: 'Saved “' + data.title + '” in History on this browser.' })
+      return
+    }
+    case 'open':
     case 'load': {
       await progress('Preparing temporary storage', 0)
       const db = await openBatch(data.name)
-      result = await ingest(db, data.sources, rulesFrom(data.rules), progress)
+      let filter: Filter = 'All',
+        page = 0,
+        project: string | undefined
+      if (data.action === 'open') {
+        const restored = await restoreSnapshot(data.blob, db, (fraction) =>
+          progress('Opening project', fraction),
+        )
+        result = restored.result
+        checks = restored.checks
+        filter = restored.filter
+        page = restored.page
+        project = restored.name
+      } else result = await ingest(db, data.sources, rulesFrom(data.rules), progress)
       recount()
       send({
         counts: result.counts,
         columns: result.headers.length,
         domains: result.domains.size,
         truncated: result.truncated,
+        project,
       })
-      return preview('All', 0)
+      return preview(filter, page)
     }
     case 'change': {
       const { key, filter } = data
@@ -273,6 +318,6 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
           : error instanceof Error
             ? error.message
             : 'Browser storage unavailable. Try a smaller batch.'
-      send({ error: message, fatal: data.action === 'load' })
+      send({ error: message, fatal: data.action === 'load' || data.action === 'open' })
     })
 }
