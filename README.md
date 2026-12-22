@@ -1,24 +1,43 @@
-# Extractor IQ v1.2
+# Extractor IQ v2.0
 
-Extractor IQ combines CSV lead lists and email addresses from plain text into one downloadable CSV. Processing runs in a browser worker. The app has no upload endpoint or persistent list storage. Refreshing the page clears your batch.
+Extractor IQ combines email lists, scores address quality, and lets users review and reverse exclusions. It runs as a static React app with a dedicated Web Worker. There is no application server, paid API, account requirement or server-side list store.
 
-## Run locally
+## Run or deploy
 
-Use Node.js 24 and npm. Run `npm ci` and `npm run dev`, then open the address Vite prints. Use **Try sample files** to see eight rows become five clean emails after two invalid rows and one duplicate are removed. Select **Clear all** before adding real data.
+Use Node.js 24 and npm. Run `npm ci` then `npm run dev`. Run `npm test`, `npm run lint` and `npm run build` before publishing. Vercel can use the Vite preset with output directory `dist`. Use HTTPS or localhost for browser storage and direct file saving. No environment variables are required.
 
-Run `npm test` for the batch tests, `npm run lint` for ESLint and `npm run build` for type checking and the production bundle in `dist/`.
+Hosting bandwidth, usage limits and plan eligibility still apply. Check the [Vercel Hobby terms](https://vercel.com/docs/plans/hobby) before using a personal plan for company work or monetizing the app.
 
-## Combine lists
+## Use the workspace
 
-1. Select or drop one or more UTF-8 CSV or TXT files. Each CSV needs a header row. You can also paste text.
-2. Check the email column chosen for each CSV and change it if needed. When all files are mapped, the app recalculates the combined list automatically.
-3. Review the counts per file and across the batch. Imported minus invalid minus duplicates equals clean emails. Each CSV data row counts once, including rows with an empty email field. Empty lines are skipped. Plain text contributes address candidates containing an @ sign.
-4. Choose **View results** and **Export CSV**. The default **All** filter exports the combined list. Other filters export matching records across all pages.
+1. Choose **Try sample files** to see 8 rows become 5 unique addresses after 2 invalid rows and 1 duplicate. Use **Clear all** before adding real data.
+2. Choose one or more UTF-8 CSV files with headers, TXT files, or **Paste text**. Check the selected email column in each CSV. Each nonempty CSV record counts once. An empty email in a populated row is invalid. Plain text counts tokens containing @.
+3. Optionally add exact email addresses and domain names in **Suppression list & blocked domains**. Use whitespace, commas or semicolons, or upload a one-column TXT or CSV up to 10 MB. Apply rules to flag matches. The lists are local to this batch. A blocked domain matches only that exact domain.
+4. **View results** shows every unique address that passes the format check. **Review** is a subset of Kept. Review flags, including suppression matches, stay in the kept export until you remove them. Use the minus button on a row or confirm **Remove matching** for all pages of a filter. **Removed** lets you restore them. Changing inputs, mapping or rules rebuilds the batch and resets decisions and DNS results.
+5. **Export CSV** saves every page in the selected view. Choose **Kept** to export the combined list after your decisions. **Invalid** and **Duplicates** export the separate rejected source records for correction or audit. **Report** downloads counts only. Flags and filters overlap, so their counts should not be added together.
 
-## Data rules
+### Interpreting results
 
-- The syntax check accepts common unquoted addresses with ASCII domain names. It does not verify mailbox existence or deliverability. Role, disposable and personal provider labels use local lists in `src/batch.ts`. Other domains are unclassified.
-- Addresses are trimmed and lowercased for comparison. A valid address counts toward the first file in which it appears. Each later occurrence counts as a duplicate. The first nonblank value in each column wins, so later rows can fill gaps.
-- The first export field is the normalized email. Original columns follow in first-seen order, including headers from files with no clean addresses. Identically named columns share a field. Case and spacing matter. Repeated headers in one file receive suffixes, and blank headers receive positional names.
-- The generated fields are extractedEmail, domain, tld, type, isDisposable and isRoleBased. If an original column has the same name, the generated name gets an IQ_ prefix. Spreadsheet formula prefixes are escaped with an apostrophe.
-- CSV parsing and export run in chunks. The worker keeps unique records in memory, so available memory and the width of the rows limit batch size.
+The syntax check covers common unquoted ASCII addresses with DNS-style names and alphabetic suffixes. Internationalized and quoted addresses can require manual review. The first occurrence of a valid address gets credit in the file totals. Lowercasing and trimming apply to the address key. Each subsequent duplicate can fill empty columns. The first nonblank value wins if records conflict.
+
+The score starts at 100, with a floor of zero. Deductions are 65 for a disposable provider, 50 for a likely typo, 25 for unusual local-part patterns, 10 for a role address, and 80 for a confirmed missing domain, null MX or absent mail route. Invalid rows get 0 and duplicates have no score. Suppression, provider type, unknown DNS results and missing SPF or DMARC do not lower scores. Suggestions never rewrite the address. Scores are rule-based indicators. Even a score of 100 provides no guarantee of mailbox existence or delivery.
+
+The worker bundles the exact-match list from [disposable-email-domains](https://github.com/ivolo/disposable-email-domains) under its MIT license. Update it through npm and retest before releasing. Personal email providers, typos and role prefixes are local heuristics. The domain blocklist is user-supplied. There is no commercial blocklist feed, SMTP probing, mailbox verification or greylist detection.
+
+### Domain checks and privacy
+
+All cleaning, deduplication, scoring, suppression and CSV creation run locally. **Check domains** previews up to 100 domains per confirmation from the first 100,000 distinct domains indexed, including domains from manually removed rows. Unindexed addresses still get local analysis. No lookups occur on import. Only confirm checks for domains you may share with [Google Public DNS](https://developers.google.com/speed/public-dns/privacy).
+
+The browser queries Google's HTTPS DNS JSON service for MX, TXT and _dmarc TXT, plus A/AAAA for implicit routing when MX is absent. Google sees domain names and the requesting network IP. The application omits cookies, referrers, email local parts and source columns. It requests a zero-length EDNS client subnet. Lookups run sequentially with at least 200 ms between requests. A rate limit stops the job. Three consecutive unknown MX outcomes stop the run. Transient errors stay unknown. Results are snapshots with timestamps. New domains take priority over manual refresh of expired results. The cache lasts at most an hour, with shorter lifetimes for short TTLs and negative results.
+
+MX presence does not prove that a mailbox exists or accepts mail. SPF and DMARC indicate record presence at the exact queried names only. The checks do not evaluate policy correctness or inherited policies.
+
+### Large batches
+
+The worker reads one MiB at a time and partitions normalized addresses into temporary IndexedDB groups. It compares full keys within each partition and keeps compact row flags and domain indexes in memory. Large exports can be in partition order. All original headers are retained in first-seen order. Repeated headers in one file get suffixes and blanks receive positional names. Generated columns use IQ_ prefixes on collision. Spreadsheet formula prefixes are escaped.
+
+Keep the tab open. Pause and resume work within a session. Clear all, replacing the batch, or closing the page requests database cleanup. A new visit also cleans abandoned batches where Web Locks and database enumeration are supported. Abrupt shutdown can leave temporary data until cleanup. Use a trusted browser profile.
+
+For exports of 50,000 rows or more, browsers with the File System Access API offer direct streaming to a chosen file. Other browsers create a download Blob and can run out of space. Regular desktop Chromium is recommended for large jobs. Disk quota, memory, available storage, row width, number of distinct domains and browser policies all affect capacity. Split very wide lists if necessary.
+
+To reproduce the scale test, install Python Playwright and Chromium in the test environment and build the app. Run `python scripts/benchmark.py 1000000`, then `python scripts/benchmark.py 10000000`. The test generates one-column synthetic data on one reserved domain, exercises pause/resume, saves through a real browser file handle in a temporary profile and checks every exported address for duplicates or alteration. It makes no DNS requests.

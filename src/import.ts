@@ -1,5 +1,6 @@
 import Papa from 'papaparse'
-import { columnNames, emailColumn, type Source } from './batch'
+import { columnNames, emailColumn } from './columns'
+import type { Source } from './batch'
 
 export interface Input extends Source {
   id: string
@@ -14,9 +15,10 @@ export function inspect(file: File): Promise<Source> {
   return new Promise((resolve, reject) => {
     Papa.parse<string[]>(file, {
       preview: 1,
+      chunkSize: 65536,
       skipEmptyLines: true,
       complete({ data }) {
-        if (!data[0]?.some(h => h.trim())) {
+        if (!data[0]?.some((h) => h.trim())) {
           reject(new Error('No header row found.'))
           return
         }
@@ -30,7 +32,17 @@ export function inspect(file: File): Promise<Source> {
 
 export function exampleFiles() {
   return [
-    new File(['Name,Email,Company\nAri Stone,ari@example.com,Atelier\nIvy Park,ivy.example.com,Oak\nSam Lee,sam@example.org,Studio\nTaylor Wu,taylor@gmail.com,'], 'Conference leads.csv'),
-    new File(['Work Email,City,Title\nARI@example.com,Leeds,Founder\nhello@example.net,Bristol,Support\nmorgan@example.net,York,Director\n,Oxford,Manager'], 'Newsletter.csv'),
+    new File(
+      [
+        'Name,Email,Company\nAri Stone,ari@example.com,Atelier\nIvy Park,ivy.example.com,Oak\nSam Lee,sam@example.org,Studio\nTaylor Wu,taylor@gmail.com,',
+      ],
+      'Conference leads.csv',
+    ),
+    new File(
+      [
+        'Work Email,City,Title\nARI@example.com,Leeds,Founder\nhello@example.net,Bristol,Support\nmorgan@example.net,York,Director\n,Oxford,Manager',
+      ],
+      'Newsletter.csv',
+    ),
   ]
 }

@@ -150,3 +150,66 @@ textarea { padding: 12px; width: 100%; min-height: 150px; margin-bottom: 16px; r
   td { border: 0; padding: 0; font-size: 12px; color: var(--muted) }
   td:first-child { width: 100%; font-size: 14px; color: #192339; overflow-wrap: anywhere }
 }
+
+.rules, .domainPanel, .job, .alert {
+  margin: 18px 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 22px;
+}
+.rules summary { display:flex; gap:10px; align-items:center; font-weight:600; cursor:pointer }
+.rules summary::-webkit-details-marker { display:none }
+.rules summary:after { content:'+'; margin-left:auto; color:var(--blue); font-size:20px; line-height:1 }
+.rules[open] summary:after { content:'−' }
+.rules svg { color:var(--blue) }
+.rules textarea { min-height:90px; margin:16px 0 8px }
+.rules p, .job, .domainPanel p, .listTools, .alert, .auditNote { font-size:13px }
+.rules input { max-width:100% }
+.rules p:last-child { margin-top:14px }
+.job { position:sticky; top:8px; z-index:2; box-shadow:0 4px 20px #18264d0d }
+.job button, .listTools button { min-height:34px; padding:0 10px }
+.job progress { width:100%; accent-color:var(--blue); height:9px; margin-top:12px }
+.domainPanel { margin:20px 0 0; gap:16px }
+.domainPanel div { margin-right:auto }
+.domainPanel h2 { font-size:16px }
+.domainPanel p { margin-top:2px }
+.domainPanel button, .review button { font-size:13px }
+.domainList { overflow-wrap:anywhere; max-height:180px; margin:14px 0 22px; padding:12px; overflow:auto; background:#f6f8fc; border-radius:8px }
+.review { margin-top:20px }
+.review .filters select { margin-left:auto; font-size:13px; max-width:100%; padding:0 10px; min-height:34px }
+.listTools { border-top:1px solid #eaeef6; padding:10px 24px; color:var(--muted) }
+.review .listTools button { color:#af3b40; border-color:#f1d7db }
+.auditNote { padding:0 24px 15px; color:var(--muted) }
+.review td { white-space:normal; overflow-wrap:anywhere; font-size:13px; padding:12px 18px }
+.review th { padding:13px 18px }
+.review td:first-child { font-weight:550; width:30% }
+.review td:last-child { width:54px }
+.review td:nth-child(3) { width:25% }
+.detail { display:block; margin-top:4px; font-weight:430; font-size:12px; color:var(--muted) }
+.score { font-variant-numeric:tabular-nums; color:#087354; background:#e1f9ee; font-weight:650; padding:4px 8px; border-radius:7px }
+.score.low { color:#a53743; background:#fff0f2 }
+.score.mid { color:#8c5103; background:#fff1d6 }
+.score.muted { color:#52617a; background:#eef2f8 }
+.alert { color:#35497d }
+@media(max-width:760px) {
+  .rules, .job, .domainPanel { padding:14px }
+  .rules .row, .domainPanel, .job .row, .review .actions, .listTools { flex-wrap:wrap }
+  .rules summary { font-size:13px; gap:6px }
+  .rules small { display:none }
+  .domainPanel { gap:10px }
+  .domainPanel div { width:calc(100% - 56px) }
+  .domainPanel button { width:100% }
+  .review .filters select { margin:6px 0 0; width:100% }
+  .review td, .review td:first-child, .review td:nth-child(3), .review td:last-child { display:block; padding:0; width:auto }
+  .review tr { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:5px 10px }
+  .review td:first-child { color:#192339; font-size:14px; min-width:0 }
+  .review td:last-child { grid-row:1; grid-column:3 }
+  .review td:nth-child(2) { grid-row:1; grid-column:2 }
+  .review td:nth-child(3), .review td:nth-child(4) { grid-column:1/-1; min-width:0 }
+  .review td:nth-child(3):before { content:'Flags · ' }
+  .review td:nth-child(4):before { content:'DNS · ' }
+  .listTools { padding:10px 14px }
+  .review .actions { gap:6px }
+  .review .actions button { padding:0 8px }
+}
