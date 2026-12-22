@@ -1,42 +1,51 @@
-@import '@fontsource-variable/inter/index.css';
+@import './desktop.css';
+
 :root {
-  font: 14px/1.5 'Inter Variable', system-ui, sans-serif;
-  color: #151e34;
-  background: #f7f9fc;
-  --muted: #5d6b83;
-  --line: #dfe4ed;
-  --blue: #3851ee;
-  --green: #078468;
-  -webkit-font-smoothing: antialiased;
+  --green: #007657;
+  --red: #b32538;
+  --shadow: 5px 5px var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -.025em;
+  background: #eaf5ff;
 }
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0 }
-h1, h2, .brand { letter-spacing: -.035em; font-weight: 680; line-height: 1.24 }
-h1 { font-size: 34px }
-h2 { font-size: 19px }
+h1, h2, .brand { font-weight: 800; line-height: 1.2 }
+h1 { font-size: 36px; letter-spacing: -.065em }
+h1 span { color: var(--blue) }
+h2 { font-size: 19px; letter-spacing: -.045em }
 p { color: var(--muted); margin-top: 6px }
-button, textarea, select {
+button, textarea, input, select, input::file-selector-button {
   font: inherit;
-  color: #303b52;
-  background: white;
-  border: 1px solid #d6ddea;
-  border-radius: 9px;
+  letter-spacing: inherit;
+  color: var(--ink);
+  border-radius: 0;
 }
-button, select { cursor: pointer; padding: 0 16px; min-height: 41px }
-button {
+button, textarea, select, input::file-selector-button {
+  background: white;
+  border: var(--border);
+}
+button, select, input::file-selector-button { cursor: pointer; min-height: 40px; padding: 0 14px }
+button, input::file-selector-button {
   white-space: nowrap;
-  font-weight: 570;
+  font-weight: 700;
   display: inline-flex;
   gap: 9px;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 3px #16294c06;
-  transition: background .15s, border-color .15s;
+  box-shadow: var(--bevel), 2px 2px var(--ink);
 }
-button:enabled:hover { background: #f3f6ff; border-color: #bdc7e2 }
-button:disabled { opacity: .56; cursor: default }
-button.primary { color: white; background: var(--blue); border-color: var(--blue); box-shadow: 0 2px 4px #2943cf24 }
-button.primary:enabled:hover { background: #263fd4; border-color: #263fd4 }
-:focus-visible { outline: 3px solid #839eff; outline-offset: 2px }
-svg { width: 18px; height: 18px; stroke-width: 1.85; flex: none }
-small, .tag { font-size: 12px; letter-spacing: 0; background: #eef1fa; color: #556486; padding: 3px 7px; border-radius: 6px; font-weight: 560 }
+input::file-selector-button { font-size: 13px; margin: 0 10px 4px 0 }
+button:enabled:hover, input::file-selector-button:hover { background: #e2efff }
+button:disabled { opacity: .52; cursor: default }
+button.primary { color: white; background: var(--blue); box-shadow: var(--blue-bevel), 3px 3px var(--ink) }
+button.primary:enabled:hover { background: #0748d6 }
+button:enabled:active, input::file-selector-button:active { transform: translate(1px,1px); box-shadow: var(--bevel) }
+:focus-visible { outline: 3px solid #ff9023; outline-offset: 2px }
+::selection { background: #b1daff; color: var(--ink) }
+svg { width: 18px; height: 18px; stroke-linecap: square; stroke-linejoin: miter; flex: none }
+small { font-size: 11px; letter-spacing: 0; background: #e8f1ff; color: #1055c9; padding: 2px 6px; border: 1px solid #9bbaff; font-weight: 650 }
+textarea, select, input:not([type=file]) { padding: 10px; border: 1px solid #6e83a3; box-shadow: inset 2px 2px #edf1f7 }
+select { padding: 0 10px; max-width: 190px; min-height: 36px }
+textarea { width: 100%; min-height: 150px; margin-bottom: 14px; resize: vertical }

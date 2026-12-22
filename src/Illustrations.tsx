@@ -32,9 +32,9 @@ function FlyingMail() {
   )
 }
 
-function Folder() {
+export function Folder() {
   return (
-    <svg className="folderSprite" viewBox="0 0 48 43">
+    <svg aria-hidden="true" className="folderSprite" viewBox="0 0 48 43">
       <path fill="#112953" d="M3 8h14v1h2v2h2v1h18v2h2v22h-2v2H3v-2H1V10h2z" />
       <path fill="#ffae32" d="M3 10h14v2h2v2h20v22H3z" />
       <path fill="#112953" d="M10 3h18v2h2v2h2v2h2v2h2v18H10z" />
@@ -87,7 +87,7 @@ function Skyline() {
   )
 }
 
-export function Illustrations() {
+export function Illustrations({ workspace = false }: { workspace?: boolean }) {
   return (
     <div className="art" aria-hidden="true">
       <Cloud name="cloud left" />
@@ -96,7 +96,7 @@ export function Illustrations() {
       <Cloud name="cloud smallRight" />
       <Skyline />
       <FlyingMail />
-      <Folder />
+      {!workspace && <Folder />}
       <i className="spark a" />
       <i className="spark b" />
       <i className="spark c" />

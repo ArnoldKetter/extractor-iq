@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Download,
   FileChartColumn,
+  ListChecks,
   Globe,
   MinusCircle,
   RotateCcw,
@@ -109,6 +110,12 @@ export function Review({
         </div>
       </dialog>
       <section className="panel review">
+        <div className="titleBar">
+          <h2>
+            <ListChecks />
+            Email review
+          </h2>
+        </div>
         <div className="row panelHead">
           <div>
             <h2>

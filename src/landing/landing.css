@@ -1,13 +1,5 @@
+@import '../desktop.css';
 :root {
-  font-family: 'JetBrains Mono Variable', monospace;
-  font-variant-ligatures:none;
-  --ink:#0c2147;
-  --muted:#425975;
-  --blue:#1256ed;
-  --line:#becfe5;
-  --border: 2px solid var(--ink);
-  --bevel:inset 2px 2px #fff8, inset -2px -2px #15264b26;
-  color:var(--ink);
   scroll-behavior:smooth;
   scroll-padding-top:90px;
 }
@@ -29,11 +21,11 @@ nav a:hover,footer a:last-child:hover,.badge:hover {color:var(--blue);text-decor
 .primary,.demoLink,.sampleHeading button {
   display:inline-flex;align-items:center;justify-content:center;
   font-weight:700;gap:12px;border:var(--border);color:white;
-  background:var(--blue);box-shadow:inset 2px 2px #699fff,inset -2px -2px #0037ac,4px 4px var(--ink)
+  background:var(--blue);box-shadow:var(--blue-bevel),4px 4px var(--ink)
 }
 .primary:hover {background:#0748d6}
 .primary:active,.demoLink:active,.sampleHeading button:active {transform:translate(2px,2px);box-shadow:2px 2px var(--ink)}
-.launch {font-size:14px;min-height:39px;padding:0 17px;gap:10px;box-shadow:inset 2px 2px #699fff,inset -2px -2px #0037ac,3px 3px var(--ink)}
+.launch {font-size:14px;min-height:39px;padding:0 17px;gap:10px;box-shadow:var(--blue-bevel),3px 3px var(--ink)}
 .menu {display:none}
 .showcase {position:relative;isolation:isolate;padding:0 24px;overflow:clip;padding-bottom:12px}
 .showcase:before {content:'';position:absolute;inset:0 0 auto;height:100%;z-index:-2;background:linear-gradient(#d8ecff 0%,#f3faff 56%,#edf5ff 74%,white 100%)}
@@ -64,14 +56,13 @@ h1 span:after {content:'';display:inline-block;width:.32em;height:.83em;backgrou
 .mailSprite,.folderSprite {filter:drop-shadow(4px 6px 0 #4677c534)}
 .mailSprite {width:clamp(100px,11.25vw,216px);top:32%;right:79.8%}
 .folderSprite {width:clamp(89px,9.8vw,192px);top:45%;left:81.5%}
-.spark {position:absolute;display:block;width:21px;height:21px;background:#3373f6;clip-path:polygon(43% 0,57% 0,57% 29%,71% 29%,71% 43%,100% 43%,100% 57%,71% 57%,71% 71%,57% 71%,57% 100%,43% 100%,43% 71%,29% 71%,29% 57%,0 57%,0 43%,29% 43%,29% 29%,43% 29%)}
 .spark.a {left:20%;top:13%}
 .spark.b {left:8%;top:56%;background:#f6ae19;width:25px;height:25px}
 .spark.c {right:15%;top:23%;background:#f6ae19;width:28px;height:28px}
 .spark.d {right:5%;top:66%}
 .sample {position:relative;max-width:1056px;margin:0 auto;border:var(--border);background:white;box-shadow:6px 6px var(--ink)}
 .sample.wide {max-width:1420px}
-.titleBar {display:flex;align-items:center;gap:5px;padding:7px 9px;background:linear-gradient(90deg,#0c46c4,#1972fa);box-shadow:inset 0 2px #ffffff42;color:#fff;font-size:14px;font-weight:700}
+.titleBar {display:flex;align-items:center;gap:5px;padding:7px 9px;background:var(--title-bar);box-shadow:inset 0 2px #ffffff42;color:#fff;font-size:14px;font-weight:700}
 .titleBar>svg {margin:0 5px 0 4px}
 .titleBar span {flex:1}
 .titleBar button,.pager button {width:26px;height:25px;background:#f3f7fe;color:var(--ink);border:1px solid var(--ink);display:grid;place-items:center;box-shadow:var(--bevel)}

@@ -15,8 +15,7 @@ import {
   LockKeyhole,
   Columns3,
 } from 'lucide-react'
-import '@fontsource-variable/jetbrains-mono'
-import { Illustrations } from './Illustrations'
+import { Illustrations } from '../Illustrations'
 import { Sample } from './Sample'
 import './landing.css'
 

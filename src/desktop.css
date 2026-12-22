@@ -1,0 +1,16 @@
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
+:root {
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-variant-ligatures:none;
+  --ink:#0c2147;
+  --muted:#425975;
+  --blue:#1256ed;
+  --line:#becfe5;
+  --border: 2px solid var(--ink);
+  --bevel:inset 2px 2px #fff8, inset -2px -2px #15264b26;
+  --title-bar:linear-gradient(90deg,#0c46c4,#1972fa);
+  --blue-bevel:inset 2px 2px #699fff,inset -2px -2px #0037ac;
+  color:var(--ink);
+}
+.spark {position:absolute;display:block;width:21px;height:21px;background:#3373f6;clip-path:polygon(43% 0,57% 0,57% 29%,71% 29%,71% 43%,100% 43%,100% 57%,71% 57%,71% 71%,57% 71%,57% 100%,43% 100%,43% 71%,29% 71%,29% 57%,0 57%,0 43%,29% 43%,29% 29%,43% 29%)}

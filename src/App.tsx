@@ -10,6 +10,8 @@ import {
   Copy,
   Equal,
   FileSpreadsheet,
+  FolderOpen,
+  Sheet,
   FileText,
   FlaskConical,
   FolderClock,
@@ -25,6 +27,7 @@ import {
 } from 'lucide-react'
 import { emptyCounts } from './columns'
 import type { Counts } from './batch'
+import { Folder, Illustrations } from './Illustrations'
 import { History } from './History'
 import { Review } from './Review'
 import { Job, RulesPanel } from './Job'
@@ -56,7 +59,7 @@ function SummaryBar({ counts, waiting }: { counts: Counts[]; waiting: boolean })
           <span className="icon">
             <Icon />
           </span>
-          <div>
+          <div className={value >= 1000000 ? 'largeCount' : undefined}>
             <span>{label}</span>
             <strong>{waiting ? '—' : format(value)}</strong>
           </div>
@@ -214,6 +217,7 @@ export default function App() {
   const busy = !summary && !error && (ready || inputs.some((s) => s.loading))
   return (
     <>
+      <Illustrations workspace />
       <header>
         <div className="bar">
           <div className="brand">
@@ -238,7 +242,7 @@ export default function App() {
               History
             </button>
           </nav>
-          <div className="right">
+          <div className="tools">
             <span className="privacy">
               <ShieldCheck />
               Local analysis
@@ -250,18 +254,22 @@ export default function App() {
         </div>
       </header>
       <main>
-        <div className="row intro">
+        <div className={'row intro' + (!results && !inputs.length ? ' startScreen' : '')}>
           <div>
             <h1>
-              {results
-                ? (summary?.project ?? 'List results')
-                : opened
-                  ? 'Opening project'
-                  : 'Import email lists'}
+              {results ? (
+                (summary?.project ?? 'List results')
+              ) : opened ? (
+                'Opening project'
+              ) : (
+                <>
+                  Import <span>email lists</span>
+                </>
+              )}
             </h1>
             <p>
               {results
-                ? 'Review flags before exporting. Scores reflect quality signals. Mailbox availability is unverified.'
+                ? 'Review flags before exporting. Scores don’t confirm mailbox availability.'
                 : opened
                   ? 'Loading saved results from this device.'
                   : 'Combine lists, score email quality and review flagged addresses.'}
@@ -278,17 +286,12 @@ export default function App() {
                 Save project
               </button>
             </div>
-          ) : opened ? null : inputs.length ? (
+          ) : inputs.length ? (
             <button onClick={reset}>
               <X />
               Clear all
             </button>
-          ) : (
-            <button onClick={() => add(exampleFiles())}>
-              <FlaskConical />
-              Try sample files
-            </button>
-          )}
+          ) : null}
         </div>
         {task && (
           <Job
@@ -331,57 +334,71 @@ export default function App() {
                 e.target.value = ''
               }}
             />
-            <section
-              className={'drop' + (drag ? ' dragging' : '') + (inputs.length ? ' compact' : '')}
-              onDragOver={(e) => {
-                e.preventDefault()
-                setDrag(true)
-              }}
-              onDragLeave={(e) => {
-                if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget))
-                  setDrag(false)
-              }}
-              onDrop={(e) => {
-                e.preventDefault()
-                setDrag(false)
-                add(Array.from(e.dataTransfer.files))
-              }}
-            >
-              <img src="/import.svg" alt="" />
-              <div>
+            <section className="panel importer">
+              <div className="titleBar">
                 <h2>
-                  {drag
-                    ? 'Release to add files'
-                    : inputs.length
-                      ? 'Drop more files here'
-                      : 'Drag and drop your files here'}
+                  <FolderOpen />
+                  File import
                 </h2>
-                <p>CSV or TXT files · Select multiple files at once</p>
+                {!inputs.length && (
+                  <button onClick={() => add(exampleFiles())}>
+                    <FlaskConical />
+                    Try sample files
+                  </button>
+                )}
               </div>
-              <div className="actions">
-                <button className="primary" onClick={() => picker.current?.click()}>
-                  {inputs.length ? <Plus /> : <ArrowUpFromLine />}
-                  {inputs.length ? 'Add files' : 'Browse files'}
-                </button>
-                <button onClick={() => paste.current?.showModal()}>
-                  <Clipboard />
-                  Paste text
-                </button>
+              <div
+                className={'drop' + (drag ? ' dragging' : '') + (inputs.length ? ' compact' : '')}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDrag(true)
+                }}
+                onDragLeave={(e) => {
+                  if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget))
+                    setDrag(false)
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setDrag(false)
+                  add(Array.from(e.dataTransfer.files))
+                }}
+              >
+                <Folder />
+                <div>
+                  <h2>
+                    {drag
+                      ? 'Release to add files'
+                      : inputs.length
+                        ? 'Drop more files here'
+                        : 'Drag and drop your files here'}
+                  </h2>
+                  <p>CSV or TXT files · Select multiple files at once</p>
+                </div>
+                <div className="actions">
+                  <button className="primary" onClick={() => picker.current?.click()}>
+                    {inputs.length ? <Plus /> : <ArrowUpFromLine />}
+                    {inputs.length ? 'Add files' : 'Browse files'}
+                  </button>
+                  <button onClick={() => paste.current?.showModal()}>
+                    <Clipboard />
+                    Paste text
+                  </button>
+                </div>
               </div>
+              <RulesPanel
+                key={revision}
+                rules={rules}
+                save={(text) => {
+                  change((prev) => [...prev])
+                  setRules(text)
+                }}
+              />
             </section>
-            <RulesPanel
-              key={revision}
-              rules={rules}
-              save={(text) => {
-                change((prev) => [...prev])
-                setRules(text)
-              }}
-            />
             {inputs.length > 0 && (
               <section className="panel queue">
-                <div className="row panelHead">
+                <div className="titleBar">
                   <h2>
-                    Imported files <small>{inputs.length}</small>
+                    <FileSpreadsheet /> Imported files <small>{inputs.length}</small>
                   </h2>
                   <span role="status">
                     {busy ? (
@@ -460,22 +477,25 @@ export default function App() {
         )}
         {(!opened || results) && (
           <>
-            <div className="row summaryTitle">
-              <h2>List summary</h2>
-              {!!page && !results && (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    setResults(true)
-                    window.scrollTo(0, 0)
-                  }}
-                >
-                  View results
-                  <ArrowRight />
-                </button>
-              )}
+            <div className="panel summaryPanel">
+              <div className="titleBar">
+                <h2>
+                  <Sheet /> List summary
+                </h2>
+                {!!page && !results && (
+                  <button
+                    onClick={() => {
+                      setResults(true)
+                      window.scrollTo(0, 0)
+                    }}
+                  >
+                    View results
+                    <ArrowRight />
+                  </button>
+                )}
+              </div>
+              <SummaryBar counts={summary?.counts ?? []} waiting={!!inputs.length && !summary} />
             </div>
-            <SummaryBar counts={summary?.counts ?? []} waiting={!!inputs.length && !summary} />
             {results && summary && page ? (
               <Review summary={summary} send={send} page={page} disabled={pending} />
             ) : (
