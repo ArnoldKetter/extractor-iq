@@ -53,9 +53,6 @@ h1 span:after {content:'';display:inline-block;width:.32em;height:.83em;backgrou
 .smallLeft {width:12%;top:61%;left:11%}
 .smallRight {width:10%;top:7%;right:18%}
 .art .skyline {left:0;bottom:-190px;width:100%;height:clamp(185px,18vw,310px)}
-.mailSprite,.folderSprite {filter:drop-shadow(4px 6px 0 #4677c534)}
-.mailSprite {width:clamp(100px,11.25vw,216px);top:32%;right:79.8%}
-.folderSprite {width:clamp(89px,9.8vw,192px);top:45%;left:81.5%}
 .spark.a {left:20%;top:13%}
 .spark.b {left:8%;top:56%;background:#f6ae19;width:25px;height:25px}
 .spark.c {right:15%;top:23%;background:#f6ae19;width:28px;height:28px}
@@ -136,8 +133,6 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
   nav {gap:23px}
   .wordmark small,.spark.d {display:none}
   .hero p {max-width:32em}
-  .mailSprite {right:82%;top:27%}
-  .folderSprite {left:84%;top:39%}
   .right {top:15%}
   .smallRight {right:22%;top:5%}
   .smallLeft {left:7%;top:65%}
@@ -158,11 +153,9 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
   .demoRows th:nth-child(4),.demoRows td:nth-child(4) {display:none}
   .heroActions {gap:14px}
   .start,.demoLink {padding:0 17px;min-height:48px;font-size:15px}
-  .mailSprite {right:85%;width:11%}
-  .folderSprite {left:86%;width:10%}
   .spark.b {display:none}
   .spark.c {right:17%;top:14%}
-  .hero {padding-top:55px}
+  .hero {padding-top:94px}
   .hero p {max-width:29em}
   .navigation {height:64px;padding:0 20px}
   .brand {font-size:19px;gap:8px}
@@ -183,15 +176,13 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
   nav a {padding:12px}
   .menu {display:grid;place-items:center;min-height:40px;font-size:18px}
   .launch {margin-left:auto;padding:0 11px;gap:5px;font-size:12px;height:34px}
-  .hero {padding:60px 0 48px}
+  .hero {padding:86px 0 48px}
   .hero h1 {font-size:6.4vw;margin:21px auto 18px;line-height:1.12}
   .badge {font-size:11px;gap:7px}
   .badge svg {width:19px;height:17px}
   .hero p {font-size:15px}
   .start,.demoLink {font-size:14px;min-height:46px;padding:0 14px;gap:7px}
   .privacy {font-size:11px;gap:5px;flex-wrap:wrap;margin-top:20px}
-  .mailSprite {right:auto;left:4%;width:14%;top:5%}
-  .folderSprite {left:auto;right:6%;width:12%;top:5%}
   .spark.a {top:5%;left:25%;width:14px;height:14px}
   .spark.c {top:15%;right:21%;width:17px;height:17px}
   .cloud.left {top:39%;width:17%;left:-10%}
@@ -226,7 +217,7 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
   footer a:last-child {font-size:12px}
 }
 @media(max-width:540px) {
-  .hero {padding:59px 0 49px}
+  .hero {padding:76px 0 49px}
   .hero h1 {font-size:10vw;max-width:10em;text-wrap:balance}
   .hero h1 br {display:none}
   .hero h1 span {display:block}
@@ -238,8 +229,6 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
   .privacy {margin-top:14px}
   .cloud.left {top:23%;width:24%;left:-10%}
   .cloud.right {top:20%;width:22%;right:-10%}
-  .mailSprite {top:5%;width:17%;left:3%}
-  .folderSprite {width:14%;right:4%}
   .spark.c {top:6%}
   .demoRows th:first-child,.demoRows td:first-child {display:none}
   .demoRows td {overflow-wrap:anywhere}
@@ -263,8 +252,6 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
 }
 @media (max-width:355px) {
   .launch svg,.privacy svg {display:none}
-  .mailSprite {top:3%;left:2%}
-  .folderSprite {top:3%}
   .titleBar {font-size:11px}
   .privacy {font-size:9.5px}
   .sampleHeading h2 {font-size:14px}
@@ -278,4 +265,46 @@ footer a:last-child {gap:6px;font-weight:550;font-size:14px;color:#405070}
   .primary:active,.demoLink:active,.sampleHeading button:active {transform:none}
   :root {scroll-behavior:auto}
   h1 span:after {animation:none}
+}
+
+/* The interactive area stays over the resting icon. Papers occupy a larger
+   transparent canvas and can never capture the pointer. */
+.hero button.heroSprite {
+  --size:clamp(84px,9.4vw,168px);
+  --offset:calc(11vw - 24px);
+  position:absolute; width:var(--size); height:var(--size);
+  top:42%; margin-top:calc(var(--size) / -2);
+  animation:none;
+}
+.hero button.heroSprite:hover::before { content:none }
+.heroSprite.envelope { left:calc(var(--offset) - var(--size) / 2) }
+button.heroSprite.folder { right:calc(var(--offset) - var(--size) / 2); top:50% }
+.heroSprite span {
+  position:absolute; width:216%; height:216%; inset:-58%;
+  pointer-events:none; filter:drop-shadow(3px 4px 0 #4677c52b);
+  mask-image:radial-gradient(closest-side,#000 82%,transparent);
+}
+.heroSprite:disabled { cursor:default }
+@keyframes drift { 0%,100% {translate:0 0} 50% {translate:0 -4px} }
+@media (prefers-reduced-motion:no-preference) {
+  .heroSprite span:not([data-playing]) { animation:drift 3s steps(4,end) infinite }
+  .heroSprite.folder span:not([data-playing]) { animation-delay:-1.5s }
+  .hero .heroSprite span[data-paused] { animation-play-state:paused }
+}
+@media(max-width:1000px) {
+  .hero button.heroSprite { --size:8.4vw; --offset:calc(10vw - 24px) }
+}
+@media(max-width:880px) {
+  .hero button.heroSprite { --size:60px; top:68px }
+}
+@media(max-width:700px) {
+  .hero button.heroSprite { --size:56px; --offset:calc(12vw - 15px); top:63px }
+  .spark.a,.spark.c {display:none}
+}
+@media(max-width:540px) {
+  .hero button.heroSprite { --size:clamp(44px,10vw,50px); top:56px }
+}
+@media(max-width:389px) {
+  .hero { padding-top:110px }
+  .hero button.heroSprite { --offset:calc(23vw - 15px) }
 }

@@ -17,6 +17,7 @@ import {
   Columns3,
 } from 'lucide-react'
 import { Illustrations } from '../Illustrations'
+import { HeroSprite } from './HeroSprite'
 import { Sample } from './Sample'
 import './landing.css'
 
@@ -146,6 +147,8 @@ export function Landing() {
         <div className="showcase">
           <section className="hero">
             <Illustrations />
+            <HeroSprite kind="envelope" />
+            <HeroSprite kind="folder" />
             <a className="badge" href="https://www.outboundiq.net/">
               <Terminal /> A free tool by OutBound IQ
             </a>

@@ -95,8 +95,7 @@ export function Illustrations({ workspace = false }: { workspace?: boolean }) {
       <Cloud name="cloud smallLeft" />
       <Cloud name="cloud smallRight" />
       <Skyline />
-      <FlyingMail />
-      {!workspace && <Folder />}
+      {workspace && <FlyingMail />}
       <i className="spark a" />
       <i className="spark b" />
       <i className="spark c" />
