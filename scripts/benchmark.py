@@ -103,7 +103,10 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", 0), handler)
             page.get_by_text("No saved projects yet").wait_for()
         else:
             click("Edit imports")
-            click("Clear all")
+            with page.expect_event("dialog") as confirmation:
+                page.once("dialog", lambda dialog: dialog.accept())
+                click("Clear all")
+            assert "Clear this batch" in confirmation.value.message
         page.wait_for_function("""async () => !(await indexedDB.databases())
           .some(db => db.name.startsWith('extractor-iq-batch-'))""")
     finally:

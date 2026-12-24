@@ -3,11 +3,11 @@ import type { Source } from './batch'
 
 // Decode incrementally to preserve multibyte characters across byte boundaries.
 // Split only after complete records, including quoted multiline fields.
-export async function* records({ file, headers }: Source) {
+export async function* records({ file, headers, hasHeader = true, delimiter: separator }: Source) {
   const decoder = new TextDecoder('utf-8', { fatal: true })
   const step = 1024 * 1024
   let carry = '',
-    delimiter = '',
+    delimiter = separator ?? '',
     first = true
   for (let start = 0; start < file.size; start += step) {
     const end = Math.min(start + step, file.size)
@@ -49,7 +49,7 @@ export async function* records({ file, headers }: Source) {
     const error = parsed.errors.find((e) => e.type !== 'Delimiter')
     if (error) throw new Error(error.message)
     if (first && parsed.data.length) {
-      parsed.data.shift()
+      if (hasHeader) parsed.data.shift()
       delimiter = parsed.meta.delimiter
       first = false
     }

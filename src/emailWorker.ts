@@ -4,9 +4,10 @@ import { exportCsv, type Lead } from './batch'
 import { dnsLimit, health, RateLimit, type Health } from './dns'
 import { hydrate, ingest, type Dataset, type Stored } from './engine'
 import { snapshot, restoreSnapshot } from './snapshot'
+import { checkpoint } from './recovery'
 import { saveProject } from './projects'
 import { openBatch } from './storage'
-import { bits, filters, matches, quality, reasons, rulesFrom, suggestion, type Filter } from './quality'
+import { bits, exclusions, exportable, filters, matches, quality, reasons, rulesFrom, suggestion, type Filter } from './quality'
 import type { Request, Response, Preview } from './protocol'
 
 const send = (message: Response) => self.postMessage(message)
@@ -32,11 +33,12 @@ async function progress(stage: string, fraction: number) {
   }
 }
 
+const histogram = new Map<number, number>()
 const totals = new Map<Filter, number>()
 let selected: Filter | undefined
 let positions: number[] = []
 function recount() {
-  const histogram = new Map<number, number>()
+  histogram.clear()
   for (const block of result.blocks) {
     for (const mask of block.flags) histogram.set(mask, (histogram.get(mask) ?? 0) + 1)
   }
@@ -97,6 +99,7 @@ async function preview(filter: Filter, requested: number) {
     removed: totals.get('Removed')!,
     review: totals.get('Review')!,
     checked: checks.size,
+    ...exclusions(histogram, filter),
     ...candidates(),
   })
 }
@@ -111,7 +114,7 @@ const extraColumns = [
   'dmarc_record',
   'dns_checked_at',
 ]
-async function download(filter: Filter, handle?: FileSystemFileHandle) {
+async function download(filter: Filter, includeMatches: boolean, handle?: FileSystemFileHandle) {
   const stream = await handle?.createWritable()
   const parts: Blob[] = []
   let first = true
@@ -124,7 +127,7 @@ async function download(filter: Filter, handle?: FileSystemFileHandle) {
       const leads: Lead[] = [],
         indexes: number[] = []
       data.forEach((entry, k) => {
-        if (!matches(block.flags[k], filter)) return
+        if (!exportable(block.flags[k], filter, includeMatches)) return
         leads.push(hydrate(entry, block.flags[k]))
         indexes.push(k)
       })
@@ -212,12 +215,25 @@ async function run(data: Request) {
   paused = stopped = false
   let notice = ''
   switch (data.action) {
+    case 'checkpoint': {
+      try {
+        const saved = Date.now()
+        const blob = await snapshot(result, checks, {
+          name: 'Recovered session', saved, filter: data.filter, page: data.page,
+        }, async () => {})
+        const written = await checkpoint({ id: data.id, saved, blob })
+        send({ checkpoint: written ? 'saved' : 'disabled' })
+      } catch {
+        send({ checkpoint: 'failed' })
+      }
+      return
+    }
     case 'save': {
       const saved = Date.now()
       const blob = await snapshot(
         result,
         checks,
-        { name: data.title, saved, filter: data.filter, page: data.page },
+        { name: data.title, demo: data.demo, saved, filter: data.filter, page: data.page },
         async (fraction) => {
           await progress('Saving project', fraction)
           if (stopped) throw new Error('Save cancelled.')
@@ -238,7 +254,7 @@ async function run(data: Request) {
         },
         blob,
       )
-      send({ notice: 'Saved “' + data.title + '” in History on this browser.' })
+      send({ saved: true, notice: 'Saved “' + data.title + '” in History on this browser.' })
       return
     }
     case 'open':
@@ -247,6 +263,7 @@ async function run(data: Request) {
       const db = await openBatch(data.name)
       let filter: Filter = 'All',
         page = 0,
+        demo = false,
         project: string | undefined
       if (data.action === 'open') {
         const restored = await restoreSnapshot(data.blob, db, (fraction) =>
@@ -257,6 +274,7 @@ async function run(data: Request) {
         filter = restored.filter
         page = restored.page
         project = restored.name
+        demo = !!restored.demo
       } else result = await ingest(db, data.sources, rulesFrom(data.rules), progress)
       recount()
       send({
@@ -265,6 +283,7 @@ async function run(data: Request) {
         domains: result.domains.size,
         truncated: result.truncated,
         project,
+        demo,
       })
       return preview(filter, page)
     }
@@ -289,7 +308,7 @@ async function run(data: Request) {
     case 'preview':
       return preview(data.filter, data.page)
     case 'export':
-      return download(data.filter, data.handle)
+      return download(data.filter, data.includeMatches, data.handle)
     case 'report':
       return report()
   }

@@ -57,7 +57,7 @@ export function RulesPanel({ rules, save }: { rules: string; save: (text: string
       </summary>
       <p ref={typeIn}>
         Paste addresses and exact domain names, or load a single-column TXT or CSV. Matches are flagged for
-        review and stay in the export until you remove them.
+        review. You can exclude them when exporting without changing your results.
       </p>
       <textarea
         aria-label="Suppression list"

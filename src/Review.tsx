@@ -33,25 +33,31 @@ export function Review({
 }) {
   const dnsDialog = useRef<HTMLDialogElement>(null)
   const changeDialog = useRef<HTMLDialogElement>(null)
-  const [message, setMessage] = useState('')
+  const warning = useRef<HTMLDialogElement>(null)
+  const [fallback, setFallback] = useState<{ page: Page; includeMatches: boolean } | null>(null)
   const { filter, total } = page
   const change = filter === 'Removed' ? 'Restore' : 'Remove'
   const isAudit = filter === 'Invalid' || filter === 'Duplicates'
   const show = (filter: Filter, page = 0) => send({ action: 'preview', filter, page })
-  const download = async () => {
-    setMessage('')
+  const subtract = (count: number) => count ? '−' + number(count) : '0'
+  const safeTotal = total - page.suppressed - page.blocked
+  const download = async (includeMatches: boolean) => {
+    warning.current?.close()
+    setFallback(null)
+    const count = includeMatches ? total : safeTotal
+    if (!count) return
     const picker = (window as Window & { showSaveFilePicker?: Picker }).showSaveFilePicker
-    if (picker && total >= 50000) {
+    if (picker && count >= 50000) {
       try {
         const handle = await picker.call(window, {
           suggestedName: 'extractor-iq-' + title(filter) + '-' + Date.now() + '.csv',
         })
-        send({ action: 'export', filter, handle })
+        send({ action: 'export', filter, includeMatches, handle })
       } catch (e) {
         if (e instanceof Error && e.name === 'AbortError') return
-        setMessage('Direct file saving is unavailable here. Use a download if your device has enough memory.')
+        setFallback({ page, includeMatches })
       }
-    } else send({ action: 'export', filter })
+    } else send({ action: 'export', filter, includeMatches })
   }
   return (
     <>
@@ -131,20 +137,42 @@ export function Review({
               <FileChartColumn />
               Report
             </button>
-            <button className="primary" disabled={!total || disabled} onClick={download}>
+            <button className="primary" disabled={!total || disabled} onClick={() => {
+              setFallback(null)
+              if (safeTotal < total) warning.current?.showModal()
+              else void download(false)
+            }}>
               <Download />
               Export CSV ({number(total)})
             </button>
           </div>
         </div>
-        {message && (
+        <dialog ref={warning} aria-labelledby="export-title" className="exportWarning">
+          <h2 id="export-title">Check suppression matches</h2>
+          <p>Some contacts in {title(filter)} match your rules. Excluding them affects only this CSV.</p>
+          <dl>
+            <dt>Selected across all pages</dt><dd>{number(total)}</dd>
+            <dt>Suppressed addresses</dt><dd>{subtract(page.suppressed)}</dd>
+            <dt>Other contacts on blocked domains</dt><dd>{subtract(page.blocked)}</dd>
+            <dt>Recommended export</dt><dd>{number(safeTotal)}</dd>
+          </dl>
+          {!safeTotal && <p>Every selected contact matches a rule. Cancel to review your selection.</p>}
+          <div className="actions">
+            <button className="primary" disabled={!safeTotal} onClick={() => download(false)}>
+              Export {number(safeTotal)} {safeTotal === 1 ? 'contact' : 'contacts'}
+            </button>
+            <button onClick={() => download(true)}>{total === 1 ? 'Include 1 contact' : 'Include all ' + number(total)}</button>
+            <button onClick={() => warning.current?.close()}>Cancel</button>
+          </div>
+        </dialog>
+        {fallback?.page === page && (
           <div className="alert">
-            {message}{' '}
+            Direct saving is unavailable. Download only if this device has enough memory.{' '}
             <button
               disabled={disabled}
               onClick={() => {
-                setMessage('')
-                send({ action: 'export', filter })
+                setFallback(null)
+                send({ action: 'export', filter, includeMatches: fallback.includeMatches })
               }}
             >
               Download

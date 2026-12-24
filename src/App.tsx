@@ -1,5 +1,5 @@
 import { typeIn } from './motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { saveAs } from 'file-saver'
 import {
   ArrowRight,
@@ -32,7 +32,9 @@ import { Folder, Illustrations } from './Illustrations'
 import { History } from './History'
 import { Review } from './Review'
 import { Job, RulesPanel } from './Job'
-import { batchName, cleanUp } from './storage'
+import { CsvMapping } from './CsvMapping'
+import { useRecovery } from './useRecovery'
+import { batchName, cleanUp, storageWarning } from './storage'
 import type { Page, Request, Response, Summary, Task } from './protocol'
 import { exampleFiles, inspect, type Input } from './import'
 import './App.css'
@@ -83,15 +85,19 @@ export default function App() {
   const [error, setError] = useState('')
 
   const [history, setHistory] = useState<'save' | 'list' | null>(null)
-  const [opened, setOpened] = useState<{ blob: Blob; backup: boolean } | null>(null)
+  const [sample, setSample] = useState(false)
+  const [opened, setOpened] = useState<{ blob: Blob; backup: boolean; recovered?: boolean } | null>(null)
   const [drag, setDrag] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const help = useRef<HTMLDialogElement>(null)
   const paste = useRef<HTMLDialogElement>(null)
   const worker = useRef<Worker | null>(null)
   const nextId = useRef(0)
+  const currentIds = useRef(new Set<string>())
+  const demo = sample || !!summary?.demo
+  const recovery = useRecovery(worker, page, pending, demo)
   const ready =
-    inputs.length > 0 && inputs.every((s) => !s.loading && !s.error && (!s.headers.length || s.column >= 0))
+    inputs.length > 0 && inputs.every((s) => !s.loading && !s.error && !s.confirmHeader && (!s.headers.length || s.column >= 0))
 
   function change(update: (prev: Input[]) => Input[]) {
     worker.current?.terminate()
@@ -107,6 +113,9 @@ export default function App() {
     setPending(false)
   }
   function reset() {
+    currentIds.current.clear()
+    recovery.finish()
+    setSample(false)
     change(() => [])
     setRules('')
     setRevision((n) => n + 1)
@@ -114,16 +123,28 @@ export default function App() {
   function imports() {
     if (!opened) setResults(false)
     else if (
-      window.confirm(
+      !recovery.dirty || window.confirm(
         'Close this working copy? Unsaved changes will be lost. Saved projects will stay in History.',
       )
     )
       reset()
   }
+  function canRebuild() {
+    return !page || (!page.removed && !page.checked) || demo ||
+      window.confirm('Rebuild this list? Your manual removals and domain checks will be reset.')
+  }
+  function edit(id: string, patch: Partial<Input>) {
+    if (!canRebuild()) return
+    recovery.changed()
+    update(id, patch)
+  }
   function update(id: string, patch: Partial<Input>) {
     change((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
   }
-  function add(files: File[]) {
+  function add(files: File[], examples = false) {
+    if (!files.length || !canRebuild()) return false
+    setSample(examples)
+    if (!examples) recovery.changed()
     const added = files.map((file) => ({
       id: String(++nextId.current),
       file,
@@ -131,21 +152,29 @@ export default function App() {
       column: -1,
       loading: true,
     }))
-    change((prev) => [...prev, ...added])
+    change((prev) => demo || examples ? added : [...prev, ...added])
+    if (demo || examples) currentIds.current.clear()
     for (const { id, file } of added) {
+      currentIds.current.add(id)
       inspect(file).then(
-        (info) => update(id, { ...info, loading: false }),
-        (e) => update(id, { loading: false, error: e.message || 'Cannot read file.' }),
+        (info) => { if (currentIds.current.has(id)) update(id, { ...info, loading: false }) },
+        (e) => { if (currentIds.current.has(id)) update(id, { loading: false, error: e.message || 'Cannot read file.' }) },
       )
     }
+    return true
   }
   function send(message: Request) {
+    if (message.action === 'change' || message.action === 'dns') recovery.changed()
     if (!['pause', 'resume', 'stop'].includes(message.action)) {
       setPending(true)
       setNotice('')
     }
     worker.current?.postMessage(message)
   }
+  const recoveryEnabled = useEffectEvent(() => recovery.enabled)
+  const onSaved = useEffectEvent(() => recovery.finish())
+  const onRecovery = useEffectEvent((result: 'saved' | 'failed' | 'disabled') => recovery.completed(result))
+  const onOpenFailed = useEffectEvent(() => recovery.finish(false))
   useEffect(() => {
     cleanUp().catch(() => {})
   }, [])
@@ -164,7 +193,10 @@ export default function App() {
     window.addEventListener('pagehide', leave)
     function fail(message: string) {
       if (worker.current !== w) return
-      if (opened) setOpened(null)
+      if (opened) {
+        onOpenFailed()
+        setOpened(null)
+      }
       setPage(null)
       setError(message)
       setTask(null)
@@ -177,6 +209,10 @@ export default function App() {
     w.onmessageerror = () => fail('Could not read results. Please retry.')
     w.onmessage = ({ data }: MessageEvent<Response>) => {
       if (worker.current !== w) return
+      if ('checkpoint' in data) {
+        onRecovery(data.checkpoint)
+        return
+      }
       if ('stage' in data) {
         setTask(data)
         return
@@ -186,7 +222,9 @@ export default function App() {
         if (opened) {
           setResults(true)
           setNotice(
-            opened.backup
+            opened.recovered
+              ? 'Session restored. Save this project to keep a separate copy.'
+              : opened.backup
               ? 'Backup restored. Save this project to keep it in this browser.'
               : 'Working copy opened. Save changes as a new project to keep them.',
           )
@@ -199,16 +237,28 @@ export default function App() {
         if (data.fatal) fail(data.error)
         else setNotice(data.error)
       }
-      if ('notice' in data) setNotice(data.notice)
+      if ('notice' in data) {
+        if (data.saved) onSaved()
+        setNotice(data.notice)
+      }
       if ('rows' in data) setPage(data)
       if ('csv' in data) {
         if (data.csv) saveAs(data.csv, 'extractor-iq-' + (data.report ? 'report-' : '') + Date.now() + '.csv')
         else setNotice('CSV saved.')
       }
     }
-    w.postMessage(
-      opened ? { action: 'open', blob: opened.blob, name } : { action: 'load', sources: inputs, name, rules },
-    )
+    if (opened) w.postMessage({ action: 'open', blob: opened.blob, name })
+    else {
+      const bytes = inputs.reduce((sum, input) => sum + input.file.size, 0)
+      storageWarning(bytes, recoveryEnabled()).then(warning => {
+        if (worker.current !== w) return
+        if (warning && !window.confirm(warning)) {
+          fail('Import paused before processing. Remove files or free up space and retry.')
+          return
+        }
+        w.postMessage({ action: 'load', sources: inputs, name, rules })
+      })
+    }
     return () => {
       window.removeEventListener('pagehide', leave)
       dispose()
@@ -223,7 +273,7 @@ export default function App() {
         <div className="bar">
           <div className="brand">
             <img src="/extractor-iq.svg" alt="" />
-            Extractor IQ <small>v2.1</small>
+            Extractor IQ <small>V2.2 Beta</small>
           </div>
           <nav>
             <button aria-current={!results ? 'page' : undefined} disabled={pending} onClick={imports}>
@@ -288,12 +338,35 @@ export default function App() {
               </button>
             </div>
           ) : inputs.length ? (
-            <button onClick={reset}>
+            <button onClick={() => {
+              if (!recovery.dirty || window.confirm('Clear this batch and its recovery copy? Saved projects will stay in History.')) reset()
+            }}>
               <X />
               Clear all
             </button>
           ) : null}
         </div>
+        {demo && (
+          <div className="alert caution row">
+            <strong>DEMO MODE</strong>
+            <span>Your own files or pasted contacts will replace these examples.</span>
+            <button onClick={reset}>Exit demo</button>
+          </div>
+        )}
+        {!inputs.length && !opened && recovery.sessions.map(session => (
+          <div className="alert row session" key={session.id}>
+            <div><strong>Unfinished session</strong><p>{new Date(session.saved).toLocaleString()}</p></div>
+            <div className="actions">
+              <button className="primary" onClick={() => recovery.access(session.id, blob => {
+                setPending(true)
+                setOpened({ blob, backup: false, recovered: true })
+              })}>Restore session</button>
+              <button onClick={() => {
+                if (window.confirm('Permanently delete this recovery copy?')) recovery.access(session.id)
+              }}>Discard session</button>
+            </div>
+          </div>
+        ))}
         {task && (
           <Job
             task={task}
@@ -301,12 +374,13 @@ export default function App() {
             cancel={() => {
               if (summary) send({ action: 'stop' })
               else {
-                change(() => [])
+                reset()
                 setNotice('Import cancelled. Add files to start again.')
               }
             }}
           />
         )}
+        {!demo && recovery.status && <div className="recoveryStatus" role="status">{recovery.status}</div>}
         {notice && (
           <div className="alert" role="status">
             <span key={notice} ref={typeIn}>{notice}</span>
@@ -342,7 +416,7 @@ export default function App() {
                   File import
                 </h2>
                 {!inputs.length && (
-                  <button onClick={() => add(exampleFiles())}>
+                  <button onClick={() => add(exampleFiles(), true)}>
                     <FlaskConical />
                     Try sample files
                   </button>
@@ -390,10 +464,21 @@ export default function App() {
                 key={revision}
                 rules={rules}
                 save={(text) => {
+                  if (!canRebuild()) return
+                  if (inputs.length) recovery.changed()
                   change((prev) => [...prev])
                   setRules(text)
                 }}
               />
+              {!demo && (
+                <div className="recoveryOption">
+                  <label>
+                    <input type="checkbox" disabled={recovery.updating} checked={recovery.enabled} onChange={recovery.toggle} />
+                    Recover unfinished work
+                  </label>
+                  <p>Keep an unencrypted copy of completed results and edits in this browser. Use a trusted device.</p>
+                </div>
+              )}
             </section>
             {inputs.length > 0 && (
               <section className="panel queue">
@@ -439,27 +524,22 @@ export default function App() {
                           <p>{(s.file.size / 1024).toFixed(1)} KB</p>
                         )}
                       </div>
-                      {!!s.headers.length && (
-                        <label>
-                          Email column
-                          <select
-                            aria-label={'Email column for ' + s.file.name}
-                            value={s.column}
-                            onChange={(e) => update(s.id, { column: Number(e.target.value) })}
-                          >
-                            <option value={-1}>Select a column</option>
-                            {s.headers.map((h, j) => (
-                              <option key={h} value={j}>
-                                {h}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
+                      <CsvMapping input={s} update={patch => edit(s.id, patch)} />
                       <button
                         className="remove"
                         aria-label={'Remove ' + s.file.name}
-                        onClick={() => change((prev) => prev.filter((f) => f.id !== s.id))}
+                        onClick={() => {
+                          if (inputs.length === 1) {
+                            if (recovery.dirty && !window.confirm('Remove the last file and discard this working session?')) return
+                            recovery.finish()
+                            setSample(false)
+                          } else {
+                            if (!canRebuild()) return
+                            recovery.changed()
+                          }
+                          currentIds.current.delete(s.id)
+                          change((prev) => prev.filter((f) => f.id !== s.id))
+                        }}
                       >
                         <X />
                       </button>
@@ -517,12 +597,13 @@ export default function App() {
           close={() => setHistory(null)}
           open={(blob, backup) => {
             reset()
+            if (backup) recovery.changed()
             setPending(true)
             setOpened({ blob, backup })
             window.scrollTo(0, 0)
           }}
           save={(title) => {
-            if (page) send({ action: 'save', title, filter: page.filter, page: page.page })
+            if (page) send({ action: 'save', demo, title, filter: page.filter, page: page.page })
           }}
         />
       )}
@@ -532,7 +613,7 @@ export default function App() {
             e.preventDefault()
             const text = String(new FormData(e.currentTarget).get('text')).trim()
             if (!text) return
-            add([new File([text], 'Pasted list ' + (nextId.current + 1) + '.txt')])
+            if (!add([new File([text], 'Pasted list ' + (nextId.current + 1) + '.txt')])) return
             e.currentTarget.reset()
             paste.current?.close()
           }}
@@ -557,12 +638,12 @@ export default function App() {
       <dialog ref={help} aria-labelledby="help-title">
         <h2 ref={typeIn} id="help-title">How it works</h2>
         <p>
-          Choose an email column for each CSV. Each data row counts once, including missing emails. Blank
+          For each CSV, confirm the first row and email column. Choose Contact data to keep the first row. Each data row counts once, including missing emails. Blank
           lines are skipped. For pasted text and TXT files, we count words containing @.
         </p>
         <p>
           Invalid formats and repeated rows have separate export views. All other flags stay in Kept until you
-          remove them. We flag known personal and disposable providers. Other domains can belong to
+          remove them. You can exclude suppression and blocked-domain matches at export. We flag known personal and disposable providers. Other domains can belong to
           individuals or companies.
         </p>
         <p>
@@ -581,7 +662,7 @@ export default function App() {
         <p>
           Export includes every source column across all pages in the active view. Changing files or mappings
           resets removals and DNS results. Keep this tab open. Clear all deletes the temporary batch. It
-          leaves saved projects in History.
+          leaves saved projects in History. Optional recovery keeps completed results on this device, including removed rows. It cannot resume an incomplete import.
         </p>
         <p>
           Save project keeps a local copy of all results until deleted or browser storage is cleared. History

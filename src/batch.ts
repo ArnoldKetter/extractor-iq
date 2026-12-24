@@ -6,6 +6,8 @@ export interface Source {
   file: File
   headers: string[]
   column: number
+  hasHeader?: boolean
+  delimiter?: string
 }
 
 export interface Counts {

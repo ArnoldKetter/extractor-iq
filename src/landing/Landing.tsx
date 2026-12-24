@@ -106,7 +106,7 @@ function Navigation() {
       <div className="navigation">
         <div className="wordmark">
           <Brand />
-          <small>v2.1</small>
+          <small>V2.2 Beta</small>
         </div>
         <nav id="nav" className={active ? 'open' : ''}>
           {sections.map(([text, href]) => (

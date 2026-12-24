@@ -1,4 +1,4 @@
-# Extractor IQ v2.1
+# Extractor IQ V2.2 Beta
 
 Extractor IQ combines email lists, scores address quality, and lets users review and reverse exclusions. It runs as a static React app with a dedicated Web Worker. There is no application server, paid API, account requirement or server-side list store.
 
@@ -10,11 +10,18 @@ Hosting bandwidth, usage limits and plan eligibility still apply. Check the [Ver
 
 ## Use the workspace
 
-1. Choose **Try sample files** to see 8 rows become 5 unique addresses after 2 invalid rows and 1 duplicate. Use **Clear all** before adding real data.
-2. Choose one or more UTF-8 CSV files with headers, TXT files, or **Paste text**. Check the selected email column in each CSV. Each nonempty CSV record counts once. An empty email in a populated row is invalid. Plain text counts tokens containing @.
+1. Choose **Try sample files** to see 8 rows become 5 unique addresses after 2 invalid rows and 1 duplicate. The app labels these examples **DEMO MODE**. Select **Exit demo** to start fresh. Adding your own files or pasting a list automatically replaces the examples.
+2. Choose one or more UTF-8 CSV files with or without headers, TXT files, or **Paste text**. Check the first row and email column in each CSV. If the preview asks you to choose, select **Contact data** to keep the first row with generated names such as Column 1, or **Column names** to use the first row as headers. Each nonempty CSV record counts once. An empty email in a populated row is invalid. Plain text counts tokens containing @.
 3. Optionally add exact email addresses and domain names in **Suppression list & blocked domains**. Use whitespace, commas or semicolons, or upload a one-column TXT or CSV up to 10 MB. Apply rules to flag matches. The lists are local to this batch. A blocked domain matches only that exact domain.
-4. **View results** shows every unique address that passes the format check. **Review** is a subset of Kept. Review flags, including suppression matches, stay in the kept export until you remove them. Use the minus button on a row or confirm **Remove matching** for all pages of a filter. **Removed** lets you restore them. Changing inputs, mapping or rules rebuilds the batch and resets decisions and DNS results.
-5. **Export CSV** saves every page in the selected view. Choose **Kept** to export the combined list after your decisions. **Invalid** and **Duplicates** export the separate rejected source records for correction or audit. **Report** downloads counts only. Flags and filters overlap, so their counts should not be added together.
+4. **View results** shows every unique address that passes the format check. **Review** is a subset of Kept. Flagged contacts stay in Kept until removed. Exporting allows a separate decision for suppression matches. Use the minus button on a row or confirm **Remove matching** for all pages of a filter. **Removed** lets you restore them. Changing inputs, mapping or rules rebuilds the batch and resets decisions and DNS results.
+5. **Export CSV** saves every page in the selected view. Choose **Kept** to export the combined list after your decisions. If contacts match an address or domain rule, the export dialog recommends excluding them. Overlaps count once. You can deliberately include all matches or cancel. Neither export option changes the results. The Removed, Invalid and Duplicates audit views remain separate. **Invalid** and **Duplicates** export the separate rejected source records for correction or audit. **Report** downloads counts only. Flags and filters overlap, so their counts should not be added together.
+
+### Unfinished work
+
+- Browsers that support leave warnings may prompt before closing or refreshing an unsaved batch. A refresh can still lose work, especially on mobile. Changing files, column selections or applied rules asks for confirmation if removals or domain checks would reset.
+- **Recover unfinished work** is off by default. Enabling it stores unencrypted results locally after processing and subsequent review edits, separately from History. Anyone using your browser profile can read them. Demo sessions are excluded. Wait for **Recovery copy saved**. Incomplete imports, original files and raw suppression lists are not recovered.
+- Return to the import screen on this browser and site to **Restore session** or **Discard session**. With Web Locks support, a session stays hidden while another tab is using it. A failed update preserves the previous successful snapshot. Saving a project or explicitly clearing the current session removes that recovery copy. Turning recovery off clears recovery copies across this site and keeps manually saved projects.
+- The app still opens V2.1 projects and encrypted backups. Keep a separate backup before switching devices or site addresses.
 
 ### Saved projects and encrypted backups
 
@@ -45,6 +52,8 @@ MX presence does not prove that a mailbox exists or accepts mail. SPF and DMARC 
 
 The worker reads one MiB at a time and partitions normalized addresses into temporary IndexedDB groups. It compares full keys within each partition and keeps compact row flags and domain indexes in memory. Large exports can be in partition order. All original headers are retained in first-seen order. Repeated headers in one file get suffixes and blanks receive positional names. Generated columns use IQ_ prefixes on collision. Spreadsheet formula prefixes are escaped.
 
+When a browser reports available storage, a preflight warning appears if estimated working space reaches 80% of the remaining quota. The estimate allows four times the source file size, or six times with recovery enabled. This is a rough guide and actual storage can vary. Consider splitting a large list or processing fewer files at once.
+
 Keep the tab open. Pause and resume work within a session. Clear all, replacing the batch, or closing the page requests database cleanup. A new visit also cleans abandoned batches where Web Locks and database enumeration are supported. Abrupt shutdown can leave temporary data until cleanup. Use a trusted browser profile.
 
 For exports of 50,000 rows or more, browsers with the File System Access API offer direct streaming to a chosen file. Other browsers create a download Blob and can run out of space. Regular desktop Chromium is recommended for large jobs. Disk quota, memory, available storage, row width, number of distinct domains and browser policies all affect capacity. Split very wide lists if necessary.
@@ -54,3 +63,6 @@ To reproduce the scale test, install Python Playwright and Chromium in the test 
 Use `python scripts/benchmark.py 1000000 --history` to include saving, reloading, reopening, exporting and deleting a project. Increase the row count to 10000000 for the larger run.
 
 With a local production preview running, use `python scripts/history.py http://localhost:4173/` to test encrypted backup transfer between isolated browser profiles, deletion and CSV equivalence.
+
+
+Run `python scripts/beta.py http://localhost:4173/` against a local production preview for the V2.2 safeguards. The script uses isolated Chromium profiles and synthetic contacts to check header decisions, demo replacement, filtered exports, download fallback, storage warnings and recovery after an interrupted save.

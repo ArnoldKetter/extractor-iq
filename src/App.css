@@ -315,3 +315,41 @@ dialog>h2,dialog>form>h2,.history>.row:first-child { margin:calc(-1 * var(--pad)
   .spin { animation:none }
   button:enabled:active, input::file-selector-button:active { transform:none }
 }
+
+/* Import safety and recovery */
+.brand small, .wordmark small { white-space:nowrap }
+.caution { background:#fff6d5; color:#5e4103; border-color:#98660c }
+.caution strong { color:var(--ink); background:#ffcd45; border:1px solid var(--ink); padding:3px 7px }
+.caution,.session,.session .actions { flex-wrap:wrap }
+.recoveryOption { padding:14px 20px; border-top:1px solid #bbcee6; background:#f3f7fd }
+.recoveryOption label { color:var(--ink); cursor:pointer; width:fit-content; font-weight:650; font-size:14px }
+.recoveryOption input { margin:0; width:18px; height:18px; accent-color:var(--blue); cursor:pointer }
+.recoveryOption p { font-size:12px; margin:4px 0 0 28px }
+.recoveryStatus { width:fit-content; font-size:12px; padding:4px 8px; background:#f3f9ff; margin:14px 0 0 }
+.mapping { display:flex; min-width:0; gap:12px; align-items:center; flex-wrap:wrap }
+.mapping:has(.firstRows) { width:min(61%,600px) }
+.firstRows { width:100%; padding:10px 12px; background:#fff6d5; border:1px solid #c69012; font-size:12px }
+.firstRows div { margin-top:4px; color:#534420; overflow:auto; white-space:pre }
+.mapping label { flex-direction:column; align-items:flex-start; font-size:12px; gap:4px }
+.mapping select { font-size:13px; width:175px }
+.exportWarning dl { display:grid; grid-template-columns:1fr auto; gap:9px 8px; margin:0 0 20px; font-size:13px }
+.exportWarning dd { margin:0; text-align:right; font-weight:700 }
+.exportWarning :is(dt,dd):last-of-type { border-top:1px solid var(--line); color:var(--green); font-weight:800; padding-top:10px }
+.exportWarning .actions { display:grid; justify-content:stretch }
+.exportWarning .actions button { white-space:normal }
+@media(max-width:1000px) {
+  .mapping,.mapping:has(.firstRows) { order:4; width:100% }
+  .mapping label { flex:1; min-width:145px }
+  .mapping select { width:100%; max-width:100%; flex:none }
+}
+@media(max-width:760px) {
+  .recoveryOption { padding:13px }
+  .recoveryOption p { margin-left:0 }
+  .session .actions,.session button { width:100% }
+  .mapping label { flex-direction:row; align-items:center; justify-content:space-between; gap:6px; min-width:100% }
+  .mapping select { max-width:62%; min-width:0 }
+}
+@media(max-width:355px) {
+  .brand { gap:6px; font-size:16px }
+  .brand small { padding:2px 4px; font-size:10px }
+}

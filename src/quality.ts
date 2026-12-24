@@ -122,3 +122,19 @@ export function matches(mask: number, filter: Filter) {
   if (filter === 'Other domains') return !(mask & (bits.Personal | bits.Disposable))
   return Boolean(mask & bits[filter])
 }
+
+// Attribute overlaps to the address rule first, so the two counts add up.
+export function exclusions(histogram: Map<number, number>, filter: Filter) {
+  let suppressed = 0, blocked = 0
+  for (const [mask, count] of histogram) {
+    if (!matches(mask, filter) || mask & (audit | bits.Removed)) continue
+    if (mask & bits.Suppressed) suppressed += count
+    else if (mask & bits['Blocked domain']) blocked += count
+  }
+  return { suppressed, blocked }
+}
+
+export function exportable(mask: number, filter: Filter, includeMatches: boolean) {
+  return matches(mask, filter) && (includeMatches || Boolean(mask & (audit | bits.Removed)) ||
+    !(mask & (bits.Suppressed | bits['Blocked domain'])))
+}

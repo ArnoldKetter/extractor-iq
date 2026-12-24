@@ -61,3 +61,20 @@ export async function openBatch(name: string) {
   return { read, write }
 }
 export type Storage = Awaited<ReturnType<typeof openBatch>>
+
+// Browser quotas are estimates. Allow room for raw partitions, indexed rows
+// and, if requested, a result snapshot. Never make a quota estimate a hard limit.
+export async function storageWarning(bytes: number, recovery: boolean) {
+  try {
+    const estimate = await navigator.storage?.estimate?.()
+    if (estimate?.quota == null || estimate.usage == null) return
+    const free = Math.max(0, estimate.quota - estimate.usage)
+    const required = bytes * (recovery ? 6 : 4)
+    if (required < free * 0.8) return
+    const mb = (n: number) => Math.ceil(n / 1048576).toLocaleString('en-US') + ' MiB'
+    return 'Low browser storage. This batch may need about ' + mb(required) +
+      ' with ' + mb(free) + ' available. Try fewer files or split large lists. Continue anyway?'
+  } catch {
+    // Some private windows support IndexedDB but do not report quota.
+  }
+}

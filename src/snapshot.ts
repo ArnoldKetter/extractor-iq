@@ -6,6 +6,7 @@ import { audit, bits, filters, type Filter } from './quality.ts'
 
 type Meta = {
   version: 1
+  demo?: boolean
   name: string
   saved: number
   counts: Counts[]
@@ -34,7 +35,7 @@ function frame(value: unknown) {
 export async function snapshot(
   result: Dataset,
   checks: Map<number, Health>,
-  view: Pick<Meta, 'name' | 'saved' | 'filter' | 'page'>,
+  view: Pick<Meta, 'demo' | 'name' | 'saved' | 'filter' | 'page'>,
   tick: Tick,
 ) {
   const { headers, counts, truncated, domains, blocks } = result
@@ -172,6 +173,7 @@ export async function restoreSnapshot(blob: Blob, db: Storage, tick: Tick) {
     filter,
     page,
     name: meta.name,
+    ...(meta.demo === true ? { demo: true } : {}),
     saved: meta.saved,
   }
 }

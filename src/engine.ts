@@ -67,6 +67,8 @@ export async function ingest(db: Storage, sources: Source[], rules: Rules, progr
       await flush()
       offset += source.file.size
     } catch (e) {
+      // Preserve the browser error so the worker can show its storage-specific guidance.
+      if (e instanceof DOMException && e.name === 'QuotaExceededError') throw e
       throw new Error(source.file.name + ' — ' + (e instanceof Error ? e.message : 'Unable to read file.'))
     }
   }
